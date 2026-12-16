@@ -25,7 +25,7 @@ function parseEntry(line) {
     simplified,
     pinyin,
     jyutping,
-    meaning: meaning?.replaceAll("/", "; "),
+    meaning,
   };
 }
 

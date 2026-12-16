@@ -2,49 +2,74 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { sendMessage } from "webext-bridge/content-script";
 import { pinyinSyllable } from "@/lib/pinyin";
 
-const colors = ["", "#b91c1c", "#15803d", "#1d4ed8", "#9333a2", "#52525b"];
+// Zhongwen's standard tone palette, indexed by Mandarin tone number.
+const colors = ["", "#ee363e", "#f47c36", "#73bb4f", "#649cd3", "#a0a0a0"];
+
+// Combine alternate Cantonese readings of the same sense, e.g. 丸 jyun2/jyun4.
+function displayRows(entries) {
+  const rows = [];
+  for (const entry of entries) {
+    if (!entry.spoken) rows.push(entry);
+    const meanings = entry.spoken
+      ? [entry.meaning]
+      : (entry.cantoneseMeanings ?? []);
+    for (const meaning of meanings) {
+      const existing = rows.find(
+        (row) =>
+          row.spoken &&
+          row.traditional === entry.traditional &&
+          row.pinyin === entry.pinyin &&
+          row.meaning === meaning,
+      );
+      if (existing) {
+        existing.jyutping += "/" + entry.jyutping;
+      } else {
+        rows.push({ ...entry, meaning, spoken: true });
+      }
+    }
+  }
+  return rows;
+}
 
 function Entry({ entry }) {
+  // Some Cantonese entries join numbered Pinyin syllables without spaces.
+  const syllables = entry.pinyin
+    .replace(/([1-5])(?=[a-zü])/gi, "$1 ")
+    .split(/\s+/);
   return (
-    <div style={{ padding: "8px 0", borderBottom: "1px solid #e6debc" }}>
+    <div>
       <div
         style={{
           display: "flex",
           flexWrap: "wrap",
           alignItems: "baseline",
-          gap: "4px 10px",
+          columnGap: 10,
+          fontSize: 16,
+          lineHeight: "25px",
         }}
       >
-        <strong lang="zh" style={{ fontSize: 21, color: "#152347" }}>
+        <span
+          lang="zh"
+          style={{ fontSize: 18, color: "#7070e0", marginRight: 4 }}
+        >
           {entry.simplified}
           {entry.traditional !== entry.simplified && " " + entry.traditional}
-        </strong>
-        {!entry.spoken && (
-          <span style={{ fontSize: 17, fontWeight: 600 }}>
-            {entry.pinyin.split(" ").map((syllable, i) => {
-              const { text, tone } = pinyinSyllable(syllable);
-              return (
-                <span key={i} style={{ color: colors[tone] }}>
-                  {text}{" "}
-                </span>
-              );
-            })}
-          </span>
-        )}
+        </span>
+        <span>
+          {syllables.map((syllable, i) => {
+            const { text, tone } = pinyinSyllable(syllable);
+            return (
+              <span key={i} style={{ color: colors[tone] }}>
+                {i > 0 && " "}
+                {text}
+              </span>
+            );
+          })}
+        </span>
+        {entry.jyutping && <span>{entry.jyutping}</span>}
+        {entry.spoken && <span style={{ marginLeft: "auto" }}>Cant.</span>}
       </div>
-      {entry.jyutping && (
-        <div style={{ color: "#08665c", fontWeight: 600 }}>
-          <small>粵 · Jyutping </small>
-          {entry.jyutping}
-        </div>
-      )}
       <div>{entry.meaning}</div>
-      {entry.cantoneseMeanings?.map((meaning, i) => (
-        <div key={i}>
-          <strong style={{ color: "#08665c" }}>粵 </strong>
-          {meaning}
-        </div>
-      ))}
     </div>
   );
 }
@@ -165,23 +190,28 @@ export default function Dictionary({ layer, cantonese }) {
         position: "fixed",
         zIndex: 2147483647,
         pointerEvents: "auto",
-        width: "min(370px, 96vw)",
+        // Short lookups stay narrow, while long definitions wrap at the screen edge.
+        width: "max-content",
+        maxWidth: "min(610px, calc(100vw - 16px))",
+        boxSizing: "border-box",
         overflowY: "auto",
         overscrollBehavior: "contain",
-        background: "#fffbe5",
-        color: "#20242c",
-        border: "1px solid #948355",
-        padding: "3px 14px",
-        borderRadius: 8,
-        boxShadow: "0 6px 24px #0004",
-        font: "15px/1.45 system-ui, sans-serif",
+        background: "#ffffbf",
+        color: "#000",
+        border: "1px solid #d0d0d0",
+        padding: 4,
+        borderRadius: 5,
+        boxShadow: "6px 7px 10px -3px rgba(0, 0, 0, 0.38)",
+        font: "12px/16px Tahoma, Geneva, sans-serif",
+        textAlign: "left",
+        letterSpacing: "normal",
         userSelect: "text",
         overflowWrap: "anywhere",
       }}
     >
       {popup.entries.length === 0 &&
         "Dictionary unavailable. Try scanning again."}
-      {popup.entries.map((entry, i) => (
+      {displayRows(popup.entries).map((entry, i) => (
         <Entry key={i} entry={entry} />
       ))}
     </aside>
