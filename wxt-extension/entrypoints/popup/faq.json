@@ -10,7 +10,7 @@
     {
       "id": "hover-results",
       "question": "How do I see translations or lookup information?",
-      "answer": "Make sure to install a pop-up dictionary such as Zhongwen in your browser before using ZhongLens.\nAfter a scan finishes, move your cursor over highlighted text on the page."
+      "answer": "Hover over the first character of a recognized word. The built-in dictionary shows Pinyin and English definitions. In Settings, turn on Show Cantonese for Jyutping, or turn off the built-in dictionary to use another extension."
     },
     {
       "id": "best-results",
