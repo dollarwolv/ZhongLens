@@ -1,5 +1,6 @@
 import ReactDOM from "react-dom/client";
 import Overlay from "./Overlay";
+import { postTryPageEvent, registerTutorial } from "./tutorial";
 import QuickLookup from "./QuickLookup";
 import { registerShiftHover } from "./shiftHover";
 import "~/assets/tailwind.app.css";
@@ -8,35 +9,6 @@ import { captureEvent } from "@/lib/posthog";
 import { getOcrAnalyticsProperties } from "@/lib/ocrAnalytics";
 
 const OCR_POPOVER_ID = "zhonglens-ocr-overlay-popover";
-const TRY_PAGE_HOSTS = new Set([
-  "zhonglens.dev",
-  "www.zhonglens.dev",
-  "localhost",
-  "127.0.0.1",
-]);
-
-function isTryPage() {
-  const normalizedPathname = window.location.pathname.replace(/\/$/, "");
-
-  return (
-    normalizedPathname === "/try" &&
-    TRY_PAGE_HOSTS.has(window.location.hostname)
-  );
-}
-
-function postTryPageEvent(payload) {
-  if (!isTryPage()) return;
-
-  window.postMessage(
-    {
-      source: "zhonglens-extension",
-      version: 1,
-      ...payload,
-    },
-    window.location.origin,
-  );
-}
-
 // Popovers use the browser top layer like modal dialogs, but they do not make
 // the rest of the document inert. That keeps OCR text compatible with popup
 // dictionary extensions while still beating high-z-index page chrome.
@@ -81,6 +53,7 @@ export default defineContentScript({
   cssInjectionMode: "ui",
   async main(ctx) {
     let quickPoint = null;
+    registerTutorial(ctx);
     const ui = await createShadowRootUi(ctx, {
       name: "zhonglens-ocr-overlay",
       position: "inline",

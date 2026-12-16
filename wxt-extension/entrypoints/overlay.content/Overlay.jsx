@@ -1,3 +1,4 @@
+import { isTryPage, postTryPageEvent, completeTutorial } from "./tutorial";
 import { useState, useEffect, useRef } from "react";
 import { sendMessage } from "webext-bridge/content-script";
 import { captureEvent } from "@/lib/posthog";
@@ -18,48 +19,14 @@ import OverlayToolbar from "./OverlayToolbar";
 const OVERLAY_CHROME_REVEAL_DELAY_MS = 50;
 const TOOLBAR_AUTO_HIDE_DELAY_MS = 50;
 const TOOLBAR_AUTO_SHOW_DELAY_MS = 100;
-const TRY_PAGE_HOSTS = new Set([
-  "zhonglens.dev",
-  "www.zhonglens.dev",
-  "localhost",
-  "127.0.0.1",
-]);
 // The try page marks the demo frame so tutorial instructions are not OCR'd.
 const TRY_PAGE_DEMO_TARGET_SELECTOR = "[data-zhonglens-demo-target]";
-
-function isTryPage() {
-  const normalizedPathname = window.location.pathname.replace(/\/$/, "");
-
-  return (
-    normalizedPathname === "/try" &&
-    TRY_PAGE_HOSTS.has(window.location.hostname)
-  );
-}
-
-function postTryPageEvent(payload) {
-  if (!isTryPage()) return;
-
-  window.postMessage(
-    {
-      source: "zhonglens-extension",
-      version: 1,
-      ...payload,
-    },
-    window.location.origin,
-  );
-}
 
 function notifyTryPageOcrCompleted({ mode, textBlocksCount }) {
   postTryPageEvent({
     type: "ZHONGLENS_OCR_COMPLETED",
     processing_mode: mode,
     text_blocks_count: textBlocksCount,
-  });
-}
-
-function notifyTryPageOcrTextHovered() {
-  postTryPageEvent({
-    type: "ZHONGLENS_OCR_TEXT_HOVERED",
   });
 }
 
@@ -119,7 +86,6 @@ export default ({ onClose }) => {
   const [overlayChromeVisible, setOverlayChromeVisible] = useState(false);
   const [toolbarAutoHidden, setToolbarAutoHidden] = useState(false);
   const overlayChromeTimerRef = useRef(null);
-  const tryPageOnboardingCompletedRef = useRef(false);
   // The auto-hide refs keep delayed hover work predictable. React state drives
   // rendering, while these refs let timeout/event callbacks see the latest
   // timer, current state, and already-scheduled state without re-rendering.
@@ -357,15 +323,7 @@ export default ({ onClose }) => {
     };
 
     const handleOcrTextHover = (event) => {
-      notifyTryPageOcrTextHovered();
-
-      if (isTryPage() && !tryPageOnboardingCompletedRef.current) {
-        tryPageOnboardingCompletedRef.current = true;
-        chrome.storage.sync.set({ hasCompletedOnboarding: true }).catch(() => {
-          tryPageOnboardingCompletedRef.current = false;
-        });
-        void captureEvent("onboarding_completed", { source: "try_page" });
-      }
+      completeTutorial();
 
       // lightDomTextLayer decides whether the hovered OCR text sits in the
       // toolbar's area. Bottom-third text asks the toolbar to fade out.

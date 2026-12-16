@@ -1,3 +1,4 @@
+import { completeTutorial } from "./tutorial";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { sendMessage } from "webext-bridge/content-script";
 import { pinyinSyllable } from "@/lib/pinyin";
@@ -132,6 +133,8 @@ export default function Dictionary({ layer, cantonese, initialPoint }) {
             el.style.textShadow = "none";
           }
           setPopup({ entries, anchor: letter.getBoundingClientRect() });
+          // A quick scan alone doesn't finish the demo. Wait for a real definition.
+          if (initialPoint) completeTutorial(true);
         } catch (error) {
           if (active === letter)
             setPopup({ entries: [], anchor: letter.getBoundingClientRect() });
