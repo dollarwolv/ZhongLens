@@ -228,7 +228,7 @@ function App() {
       <div className="flex w-full flex-row items-center justify-center gap-5">
         <img src="/icon/128.png" alt="ZhongLens logo" className="w-10" />
 
-        <h1 className="text-2xl">ZhongLens v0.3.1</h1>
+        <h1 className="text-2xl">ZhongLens v{chrome.runtime.getManifest().version}</h1>
       </div>
       {showShiftTip && (
         <p className="text-center text-sm leading-5">
