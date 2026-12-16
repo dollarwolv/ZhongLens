@@ -8,6 +8,11 @@
       "answer": "Use the shortcut to quickly scan the page (default: CTRL+O to open, CTRL+L to close).\nYou can customize this shortcut in the settings. Alternatively, open the ZhongLens popup and click Capture Tab.\nZhongLens will analyze the current tab so you can hover over detected Chinese text."
     },
     {
+      "id": "shift-hover",
+      "question": "Can I look up a word without scanning the whole page?",
+      "answer": "Point at the first character and hold Shift briefly. ZhongLens reads the area around your pointer once. Keep holding Shift to explore nearby words, then release to close. To scan another area, release and hold Shift again. This experimental shortcut requires the built-in dictionary and can be turned off in Settings."
+    },
+    {
       "id": "hover-results",
       "question": "How do I see translations or lookup information?",
       "answer": "Hover over the first character of a recognized word. The built-in dictionary shows Pinyin and English definitions. In Settings, turn on Show Cantonese for Jyutping, or turn off the built-in dictionary to use another extension."

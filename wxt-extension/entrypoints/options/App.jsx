@@ -105,6 +105,25 @@ function App() {
           <Field>
             <div className="flex items-center gap-3">
               <Switch
+                id="shift-hover"
+                disabled={!dictionaryEnabled}
+                checked={settings.shiftHoverEnabled ?? true}
+                onCheckedChange={(value) =>
+                  setDictionaryOption("shiftHoverEnabled", value)
+                }
+              />
+              <FieldLabel htmlFor="shift-hover">
+                Shift + hover (experimental)
+              </FieldLabel>
+            </div>
+            <FieldDescription>
+              Point at a word and hold Shift briefly. Move across nearby words
+              to look them up. Release Shift to close.
+            </FieldDescription>
+          </Field>
+          <Field>
+            <div className="flex items-center gap-3">
+              <Switch
                 id="cantonese"
                 disabled={!dictionaryEnabled}
                 checked={settings.cantoneseEnabled ?? false}
