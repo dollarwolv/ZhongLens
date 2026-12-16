@@ -29,6 +29,8 @@ function ScanLights({ cursor }) {
         position: "fixed",
         left: cursor.x,
         top: cursor.y,
+        transform: "scale(0.85)",
+        transformOrigin: "top left",
         pointerEvents: "none",
       }}
     >
