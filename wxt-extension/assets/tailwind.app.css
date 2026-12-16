@@ -189,18 +189,18 @@
   position: absolute;
   border-radius: 50%;
   background: white;
-  box-shadow: 0 0 2px 1px currentColor, 0 0 6px 1px currentColor, 0 1px 3px #17234488;
+  box-shadow: 0 0 2px currentColor, 0 0 4px 1px currentColor, 0 1px 2px #17234488;
   opacity: 0.75;
 }
 
-@keyframes zl-light-sweep {
-  0%, 100% { opacity: 0.16; transform: translateX(-3px) scale(0.7); }
-  24% { opacity: 1; transform: translateX(0) scale(1.15); }
-  58% { opacity: 0.25; transform: translateX(3px) scale(0.8); }
+@keyframes zl-light-pulse {
+  0%, 65%, 100% { opacity: 0; transform: scale(0.45); }
+  20% { opacity: 1; transform: scale(1.12); }
+  38% { opacity: 0.65; transform: scale(0.9); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .zl-scan-light {
-    animation: zl-light-sweep 820ms ease-in-out infinite;
+    animation: zl-light-pulse 820ms ease-in-out infinite;
   }
 }

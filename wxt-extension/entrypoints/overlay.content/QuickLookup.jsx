@@ -4,23 +4,30 @@ import Dictionary from "./Dictionary";
 import { renderTextLayer } from "./lightDomTextLayer";
 import { pointerCrop } from "./shiftHover";
 
-// Stagger two loose rows of light above and below the text. Keep the
-// center clear because the indicator stays visible during screen capture.
-const lights = [
-  [-31, -17, 2, "#98eaff"],
-  [-20, -23, 3, "#e1fbff"],
-  [-7, -19, 2, "#adffed"],
-  [10, -22, 3, "#cbccff"],
-  [24, -16, 2, "#ffffff"],
-  [33, -20, 2, "#97dfff"],
-  [-27, 21, 2, "#c8bcff"],
-  [-13, 17, 3, "#ffffff"],
-  [1, 23, 2, "#94e7ff"],
-  [19, 20, 3, "#befff4"],
-  [30, 15, 2, "#d4caff"],
-];
+const colors = ["#98eaff", "#e1fbff", "#adffed", "#cbccff", "#ffffff"];
+
+function scatterLights() {
+  // Give each light a different direction and distance, leaving the center clear.
+  const count = 9;
+  return Array.from({ length: count }, (_, i) => {
+    const angle = ((i + Math.random()) / count) * 2 * Math.PI;
+    const distance = 10 + Math.random() * 9;
+    return {
+      left: Math.cos(angle) * distance,
+      top: Math.sin(angle) * distance,
+      size: 1.2 + Math.random() * 0.7,
+      color: colors[i % colors.length],
+      duration: 700 + Math.random() * 350,
+      // Stagger the pulses independently of the light's position.
+      delay: -((i * 317) % 800),
+    };
+  });
+}
 
 function ScanLights({ cursor }) {
+  // Scatter once per Shift hold so moving the cursor won't shuffle the lights.
+  const [lights] = useState(scatterLights);
+
   return (
     <div
       role="img"
@@ -29,23 +36,21 @@ function ScanLights({ cursor }) {
         position: "fixed",
         left: cursor.x,
         top: cursor.y,
-        transform: "scale(0.85)",
-        transformOrigin: "top left",
         pointerEvents: "none",
       }}
     >
-      {lights.map(([x, y, size, color], i) => (
+      {lights.map(({ left, top, size, color, duration, delay }, i) => (
         <span
           key={i}
           className="zl-scan-light"
           style={{
-            left: x,
-            top: y,
+            left,
+            top,
             width: size,
             height: size,
             color,
-            // Offset the lower row so the two sweeps overlap.
-            animationDelay: `${(x - 34) * 8 - (y > 0 ? 410 : 0)}ms`,
+            animationDuration: `${duration}ms`,
+            animationDelay: `${delay}ms`,
           }}
         />
       ))}
