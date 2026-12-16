@@ -16,7 +16,6 @@
   },
   "dependencies": {
     "@paddleocr/paddleocr-js": "^0.4.2",
-    "@supabase/supabase-js": "^2.97.0",
     "@tailwindcss/vite": "^4.1.18",
     "@uiw/react-color-colorful": "^2.9.6",
     "class-variance-authority": "^0.7.1",

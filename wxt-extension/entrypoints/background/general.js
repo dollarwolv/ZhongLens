@@ -1,25 +1,11 @@
 import { captureEvent } from "../../lib/posthog";
-import { ensureActiveExperimentAssignments } from "../../lib/experiments";
 
 const DEFAULT_CAPTION_TEXT_COLOR = "#f8fafc";
 const WEBSITE_URL = (
   import.meta.env.VITE_WEBSITE_URL || "https://www.zhonglens.dev"
 ).replace(/\/$/, "");
 
-async function ensureInstallTrackingState() {
-  const syncStorage = await chrome.storage.sync.get("anonInstallId");
-  if (!syncStorage["anonInstallId"]) {
-    await chrome.storage.sync.set({
-      ["anonInstallId"]: crypto.randomUUID(),
-    });
-  }
-
-  await ensureActiveExperimentAssignments();
-}
-
 export function initGeneralHandlers() {
-  void ensureInstallTrackingState();
-
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg?.type !== "TOGGLE_CROP_OVERLAY_FROM_CONTENT") {
       return;
