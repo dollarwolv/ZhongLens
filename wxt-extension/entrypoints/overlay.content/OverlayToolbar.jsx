@@ -1,6 +1,4 @@
 import {
-  Cloud,
-  CloudOff,
   Crop,
   Maximize2,
   Minimize2,
@@ -14,16 +12,11 @@ import ToolbarSwitch from "./ToolbarSwitch";
 export default function OverlayToolbar({
   loading,
   cropModeEnabled,
-  cloudOcrEnabled,
-  showCloudUsage,
-  showCloudOcrSwitch = true,
-  cloudOcrRemainingCount,
   scanAgainDisabled,
   hidden,
   autoHidden = false,
   onToggleCropMode,
   onEditCropRegion,
-  onToggleCloudOcrMode,
   onScanAgain,
   onHiddenChange,
 }) {
@@ -85,19 +78,6 @@ export default function OverlayToolbar({
               </span>
             </div>
           )}
-          {showCloudOcrSwitch && (
-            <ToolbarSwitch
-              label="Cloud"
-              active={cloudOcrEnabled}
-              activeIcon={<Cloud className="size-[13px]" />}
-              inactiveIcon={<CloudOff className="size-[13px]" />}
-              badge={showCloudUsage ? cloudOcrRemainingCount : null}
-              disabled={loading}
-              onClick={() => {
-                void onToggleCloudOcrMode();
-              }}
-            />
-          )}
           <ToolbarIconButton
             label="Scan again"
             disabled={scanAgainDisabled}
@@ -111,12 +91,6 @@ export default function OverlayToolbar({
             />
           </ToolbarIconButton>
         </div>
-        {showCloudUsage && (
-          <span className="text-overlay-muted max-w-full truncate px-[8px] text-center text-[10px] leading-[14px]">
-            {cloudOcrRemainingCount} free cloud scans left. Upgrade to supporter
-            for unlimited scans.
-          </span>
-        )}
       </div>
       <button
         type="button"

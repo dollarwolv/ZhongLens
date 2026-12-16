@@ -4,7 +4,6 @@ import "~/assets/tailwind.app.css";
 import { registerOverlayShortcuts } from "../../lib/shortcuts";
 import { captureEvent } from "@/lib/posthog";
 import { getOcrAnalyticsProperties } from "@/lib/ocrAnalytics";
-import { sendMessage } from "webext-bridge/content-script";
 
 const OCR_POPOVER_ID = "zhonglens-ocr-overlay-popover";
 const TRY_PAGE_HOSTS = new Set([
@@ -18,7 +17,8 @@ function isTryPage() {
   const normalizedPathname = window.location.pathname.replace(/\/$/, "");
 
   return (
-    normalizedPathname === "/try" && TRY_PAGE_HOSTS.has(window.location.hostname)
+    normalizedPathname === "/try" &&
+    TRY_PAGE_HOSTS.has(window.location.hostname)
   );
 }
 
@@ -62,31 +62,10 @@ function pinShadowHostToTopLeft(shadowHost) {
   shadowHost.style.setProperty("z-index", "2147483647", "important");
 }
 
-async function getUserAnalyticsStatus() {
-  // The shortcut runs in the page content script, so it asks the background
-  // worker for the same auth/subscription state the popup already knows.
-  const sessionRes = await sendMessage("AUTH_GET_SESSION", {}, "background");
-  const isLoggedIn = Boolean(sessionRes?.session);
-  let isSubscribed = false;
-
-  if (isLoggedIn) {
-    const subscriptionRes = await sendMessage(
-      "GET_SUBSCRIPTION_STATUS",
-      { useCached: true },
-      "background",
-    );
-    isSubscribed = Boolean(subscriptionRes?.userSubscribed);
-  }
-
-  return { isLoggedIn, isSubscribed };
-}
-
 async function captureOcrRequestedFromShortcut() {
   try {
-    const userStatus = await getUserAnalyticsStatus();
     const properties = await getOcrAnalyticsProperties({
       trigger: "shortcut",
-      ...userStatus,
     });
     await captureEvent("ocr_requested", properties);
   } catch (error) {
