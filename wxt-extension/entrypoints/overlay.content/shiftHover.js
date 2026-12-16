@@ -2,12 +2,18 @@
 export function pointerCrop(point, width, height) {
   const x = point.x - (window.visualViewport?.offsetLeft ?? 0);
   const y = point.y - (window.visualViewport?.offsetTop ?? 0);
-  const left = Math.max(0, Math.min(Math.round(x - 300), width - 600));
+  // A wide, shallow strip includes a centered half-screen subtitle even
+  // when the pointer is over the very first or last character.
+  const scanWidth = Math.min(width, Math.max(900, Math.round(width * 0.8)));
+  const left = Math.max(
+    0,
+    Math.min(Math.round(x - scanWidth / 2), width - scanWidth),
+  );
   const top = Math.max(0, Math.min(Math.round(y - 100), height - 200));
   return {
     cropXStart: left,
     cropYStart: top,
-    cropXEnd: Math.min(width, left + 600),
+    cropXEnd: left + scanWidth,
     cropYEnd: Math.min(height, top + 200),
   };
 }

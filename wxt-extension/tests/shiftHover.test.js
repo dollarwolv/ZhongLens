@@ -8,7 +8,7 @@ import {
 test("Crop stays within small screens and against the bottom right corner", () => {
   globalThis.window = {};
   assert.deepEqual(pointerCrop({ x: 990, y: 799 }, 1000, 800), {
-    cropXStart: 400,
+    cropXStart: 100,
     cropYStart: 600,
     cropXEnd: 1000,
     cropYEnd: 800,
@@ -19,6 +19,16 @@ test("Crop stays within small screens and against the bottom right corner", () =
     cropXEnd: 320,
     cropYEnd: 180,
   });
+});
+
+test("Hovering at either end captures the entire centered subtitle", () => {
+  globalThis.window = {};
+  for (const x of [480, 1440]) {
+    const crop = pointerCrop({ x, y: 920 }, 1920, 1080);
+    assert.ok(crop.cropXStart < 480 && crop.cropXEnd > 1440);
+    assert.equal(crop.cropXEnd - crop.cropXStart, 1536);
+    assert.equal(crop.cropYEnd - crop.cropYStart, 200);
+  }
 });
 
 test("Shift needs a deliberate hold outside editors and scans only once", async (t) => {
