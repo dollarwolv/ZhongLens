@@ -65,17 +65,14 @@ The project has three main parts.
 The extension is the main product. It provides:
 
 - Full-page and cropped screenshot capture.
-- Local OCR with Tesseract.js.
-- Faster cloud OCR with PaddleOCR.
+- Free, unlimited OCR with PP-OCRv5 Mobile running in the browser.
 - Selectable text reconstructed over the original page.
-- Adjustable OCR speed, crop, caption, and keyboard-shortcut settings.
-- Supabase authentication and supporter status.
-- Free cloud OCR usage tracking.
+- Adjustable crop, caption, and keyboard-shortcut settings.
 - An onboarding experience connected to the website demo.
 
-### 2. Cloud OCR Backend
+### 2. Legacy Cloud OCR Backend
 
-The FastAPI service:
+The current extension works without this service. The FastAPI backend still supports older clients.
 
 - Accepts a browser screenshot as multipart form data.
 - Validates empty, invalid, and oversized image uploads.
@@ -91,7 +88,7 @@ The Next.js website provides:
 - A public landing page and waitlist form.
 - An interactive extension tutorial at `/try`.
 - Supabase password-reset and signup flows.
-- Stripe checkout, billing portal, and webhook routes.
+- A Stripe billing portal and webhook routes for existing customers.
 - Waitlist email and unsubscribe handling through Resend.
 
 ## How It Works
@@ -100,12 +97,8 @@ The Next.js website provides:
 flowchart LR
     A["User opens ZhongLens"] --> B["Capture visible tab"]
     B --> C["Crop and preprocess image"]
-    C --> D{"OCR mode"}
-    D -->|Local| E["Tesseract.js offscreen worker"]
-    D -->|Cloud| F["FastAPI and PaddleOCR"]
-    F --> G["Supabase usage and supporter check"]
+    C --> E["PP-OCRv5 Mobile in the extension"]
     E --> H["Recognized text and positions"]
-    G --> H
     H --> I["Selectable text overlay"]
     I --> J["Pop-up dictionary can read the text"]
 ```
@@ -115,7 +108,7 @@ The normal user flow is:
 1. The user opens the extension or presses a configured shortcut.
 2. The extension captures the visible browser tab.
 3. The screenshot is cropped and resized according to the user's settings.
-4. OCR runs locally or through the cloud backend.
+4. PaddleOCR reads the image on the device.
 5. The result is converted back into text elements positioned over the page.
 6. A pop-up dictionary can now detect text that was previously only pixels.
 
@@ -123,14 +116,9 @@ ZhongLens does not replace a dictionary. It creates the selectable text layer th
 
 ## Technical Highlights
 
-### Dual OCR Pipeline
+### Local OCR
 
-Users can choose between two processing paths:
-
-- **Local OCR** keeps processing inside the extension and uses Tesseract.js in an offscreen Chrome document.
-- **Cloud OCR** preprocesses the screenshot in the browser, sends it to FastAPI, and uses PaddleOCR for recognition.
-
-Both paths return a common result to the overlay, so the user interface does not need separate rendering systems.
+An offscreen Chrome document loads the bundled detection and recognition models once and reuses them between scans. No account or API key is needed. Old cloud preferences and scan counts are ignored.
 
 ### Browser Text Reconstruction
 
@@ -142,17 +130,10 @@ Before OCR, the extension can:
 
 - Crop to a user-selected region.
 - Match the screenshot to the CSS viewport size.
-- Downscale large captures for faster processing.
-- Convert images to grayscale.
-- Apply a configurable threshold for local OCR.
 
-### Authentication, Usage, and Billing
+### Product Analytics
 
-Supabase manages users and sessions. Anonymous installations receive a generated ID for cloud usage tracking. The backend uses that ID for free-request limits and verifies a Supabase JWT before granting supporter access. Stripe webhooks update supporter records in Supabase.
-
-### Product Analytics and Experiments
-
-PostHog events include coarse page origins rather than complete page URLs. Experiment variants are assigned once, saved in Chrome sync storage, and attached to later analytics events so interface changes can be compared consistently.
+PostHog events use an installation ID and include the page origin, without the path or query string.
 
 ## Tech Stack
 
@@ -160,15 +141,15 @@ PostHog events include coarse page origins rather than complete page URLs. Exper
 | --- | --- | --- |
 | Browser extension | WXT, React, Vite | Extension entrypoints, UI, and development tooling |
 | Extension styling | Tailwind CSS, Radix UI | Styling and accessible UI primitives |
-| Local OCR | Tesseract.js | In-browser Simplified Chinese recognition |
+| Local OCR | PaddleOCR.js, ONNX Runtime Web | In-browser PP-OCRv5 Mobile recognition |
 | Cloud API | FastAPI, Uvicorn | OCR and usage endpoints |
 | Cloud OCR | PaddleOCR, PaddlePaddle | PP-OCRv5 text detection and recognition |
 | Image processing | OpenCV, NumPy | Decode and prepare uploaded images |
 | Public website | Next.js, React | Marketing, onboarding, and account pages |
 | Authentication and data | Supabase | Auth, usage data, waitlist, and supporter records |
-| Payments | Stripe | Monthly and lifetime supporter checkout |
+| Payments | Stripe | Existing billing portal and webhook events |
 | Email | Resend | Waitlist and beta emails |
-| Analytics | PostHog | Product events and experiment measurement |
+| Analytics | PostHog | Product events |
 
 ## Repository Structure
 
@@ -176,14 +157,14 @@ PostHog events include coarse page origins rather than complete page URLs. Exper
 .
 |-- wxt-extension/                  # Main Chrome extension
 |   |-- entrypoints/
-|   |   |-- background/             # OCR, auth, billing, and install handlers
+|   |   |-- background/             # OCR and install handlers
 |   |   |-- cropoverlay.content/    # User-selected OCR crop region
 |   |   |-- overlay.content/        # Selectable OCR text layer
 |   |   |-- options/                # Extension settings page
 |   |   |-- popup/                  # Main extension interface
-|   |   `-- tesseract/              # Local OCR offscreen document
+|   |   `-- local-ocr/              # Local OCR offscreen document
 |   |-- components/                 # Shared React UI components
-|   |-- lib/                        # OCR usage, analytics, experiments, shortcuts
+|   |-- lib/                        # Analytics, shortcuts, and helpers
 |   |-- package.json                # Extension scripts and dependencies
 |   `-- wxt.config.ts               # Extension manifest and WXT configuration
 |-- backend/                        # FastAPI cloud OCR service
@@ -221,9 +202,9 @@ npm install
 npm run dev
 ```
 
-WXT builds the extension and opens a development browser with hot reloading. The extension currently expects its Supabase variables even when local OCR is selected because authentication and account logic are part of the background process.
+WXT opens a development browser with hot reloading. The extension includes the models and WebAssembly runtime. No backend setup is required to scan images.
 
-### 2. Run the Cloud OCR Backend
+### 2. Run the Legacy Cloud OCR Backend
 
 ```bash
 cd backend
@@ -233,7 +214,7 @@ pip install -r requirements.txt
 uvicorn main:app --reload
 ```
 
-The PaddleOCR models are initialized when the backend starts. Run this service together with the extension when testing cloud OCR.
+The legacy backend loads its own PaddleOCR models on startup.
 
 ### 3. Run the Website
 
@@ -253,10 +234,7 @@ Keep real secrets in local environment files and never commit production credent
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `VITE_SUPABASE_URL` | Yes | Supabase project URL |
-| `VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY` | Yes | Browser-safe Supabase key |
-| `VITE_WEBSITE_URL` | Yes | Website origin used for checkout and onboarding |
-| `VITE_SERVER_OCR_URL` | For cloud OCR | Full cloud OCR endpoint, including `/ocr/` |
+| `VITE_WEBSITE_URL` | No | Override the website origin used for onboarding |
 | `VITE_PUBLIC_POSTHOG_KEY` | For analytics | PostHog project key |
 | `VITE_PUBLIC_POSTHOG_HOST` | For analytics | PostHog ingestion host |
 
@@ -278,7 +256,7 @@ Keep real secrets in local environment files and never commit production credent
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Yes | Browser-safe Supabase key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server flows | Server-only Supabase access |
 | `NEXT_PUBLIC_APP_URL` | Recommended | Public site origin for redirects and unsubscribe links |
-| `STRIPE_SECRET_KEY` | Billing | Creates Stripe checkout and portal sessions |
+| `STRIPE_SECRET_KEY` | Billing | Creates billing portal sessions |
 | `STRIPE_WEBHOOK_SECRET` | Billing | Verifies Stripe webhook requests |
 | `RESEND_API_KEY` | Email | Sends waitlist and beta emails |
 | `POSTHOG_KEY` | No | Records completed checkout events |
@@ -293,7 +271,7 @@ npm run send:waitlist-beta -- --help
 
 ## API Routes
 
-### Cloud OCR Backend
+### Legacy Cloud OCR Backend
 
 | Method | Route | Purpose |
 | --- | --- | --- |
@@ -313,7 +291,7 @@ npm run send:waitlist-beta -- --help
 | --- | --- | --- |
 | `POST` | `/api/waitlist` | Adds or resubscribes a waitlist email |
 | `GET` | `/api/unsubscribe` | Unsubscribes a waitlist user by token |
-| `POST` | `/api/stripe/checkout` | Creates a supporter checkout session |
+| `POST` | `/api/stripe/checkout` | Returns HTTP 410 to stop new purchases from older clients |
 | `POST` | `/api/stripe/portal` | Opens Stripe's customer billing portal |
 | `POST` | `/api/stripe/webhook` | Synchronizes Stripe subscription events to Supabase |
 
@@ -355,7 +333,7 @@ wxt-extension/entrypoints/background/ocr.js
 wxt-extension/entrypoints/cropoverlay.content/
 ```
 
-`ocr.js` owns screenshot capture, crop validation, preprocessing, and selection of the local or cloud OCR path.
+`ocr.js` captures the screenshot, checks the crop boundaries and sends the image to the local offscreen document.
 
 ### Change the Selectable Text Overlay
 
@@ -373,38 +351,33 @@ Changes here can affect coordinate scaling, selection, dictionary interaction, a
 Start with:
 
 ```text
-wxt-extension/entrypoints/tesseract/tesseract.js
+wxt-extension/entrypoints/local-ocr/local-ocr.js
 wxt-extension/entrypoints/background/ocr.js
 ```
 
-The offscreen document owns the long-lived Tesseract worker. The background script prepares the image and sends the OCR request to it.
+The offscreen document reuses the PaddleOCR engine. The background script prepares the image and sends the OCR request to it.
 
-### Change Cloud OCR or Usage Limits
+### Maintain the Legacy Cloud OCR Service
 
 Relevant files:
 
 ```text
 backend/main.py
 backend/ocr.py
-wxt-extension/entrypoints/background/ocr.js
-wxt-extension/entrypoints/background/cloudOcrUsage.js
-wxt-extension/lib/cloudOcr.js
 ```
 
-The client and server both display or enforce a free limit. Keep their defaults in sync when changing the limit.
+Changes to this service do not affect scans in the current extension.
 
-### Change Authentication or Billing
+### Maintain Existing Accounts and Billing
 
 Relevant files:
 
 ```text
-wxt-extension/entrypoints/background/auth.js
-wxt-extension/entrypoints/background/payment.js
 website/zhonglens/app/api/stripe/
 website/zhonglens/utils/supabase/
 ```
 
-Billing changes should be tested across checkout creation, Stripe webhook processing, Supabase supporter state, and the extension's cached subscription status.
+Check the billing portal and webhook handling for existing subscribers. The extension no longer checks subscription status.
 
 ## Quality Checks
 
@@ -425,22 +398,16 @@ npm run build
 Recommended manual checks:
 
 - Capture a full page with local OCR.
-- Capture a full page with cloud OCR.
+- Upgrade with cloud processing previously enabled and the old quota exhausted. Verify that scans work offline and saved preferences survive.
 - Select a crop region and confirm coordinates remain aligned.
 - Hover or select recognized text with a pop-up dictionary installed.
 - Change OCR and caption settings and reload the extension.
-- Sign in, sign out, and reset a password.
-- Check free cloud OCR usage and supporter behavior.
 - Complete the `/try` onboarding flow.
 - Test the website at desktop and mobile widths.
 
 ## Troubleshooting
 
-### The extension reports that the server OCR URL is undefined
-
-Check that `VITE_SERVER_OCR_URL` exists in `wxt-extension/.env.local`, includes the `/ocr/` route, and is reachable from the development browser. Restart WXT after changing an environment variable.
-
-### Cloud OCR returns no result
+### Legacy cloud OCR returns no result
 
 Check that:
 
@@ -452,15 +419,11 @@ Check that:
 
 ### Local OCR fails to start
 
-Check the extension service-worker and offscreen-document consoles. Tesseract requires the bundled worker and WASM files exposed in `wxt.config.ts`.
+Check the service worker and offscreen document consoles. Confirm the build contains both model archives in `paddle/` and the ONNX WebAssembly runtime in `assets/`.
 
 ### Recognized text is not aligned with the image
 
 Check the browser zoom level, crop coordinates, device-pixel scaling, and the `scalingFactor` returned from the OCR path. Overlay positioning is handled in `entrypoints/overlay.content/`.
-
-### Checkout succeeds but supporter access does not update
-
-Check that the Stripe webhook reaches `/api/stripe/webhook`, its signing secret is correct, and the matching row in Supabase's `stripe_customers` table has `plan` set to `supporter`. The extension may cache subscription status for up to 15 minutes.
 
 ## Project Status
 
