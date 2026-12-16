@@ -184,3 +184,17 @@
     transform: translateX(0);
   }
 }
+
+/* Each star pulses around its own center while Shift-hover processes a scan. */
+@keyframes zl-twinkle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.52); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .zl-twinkle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: zl-twinkle 0.9s ease-in-out infinite;
+  }
+}
