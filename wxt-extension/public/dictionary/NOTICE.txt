@@ -1,0 +1,14 @@
+These dictionaries are redistributed as separate gzip-compressed text files.
+Their contents have not been edited.
+
+cedict.gz — CC-CEDICT, maintained by the CC-CEDICT community, published by MDBG.
+Includes CEDICT, copyright 1997, 1998 Paul Andrew Denisowski.
+https://www.mdbg.net/chinese/dictionary?page=cc-cedict
+Creative Commons Attribution-ShareAlike 4.0
+https://creativecommons.org/licenses/by-sa/4.0/
+
+cccanto-170202.gz and cccedict-canto-readings-150923.gz — CC-Canto and
+Cantonese readings for CC-CEDICT, copyright 2015–2016 Pleco Software Incorporated.
+https://cantonese.org/download.html
+Creative Commons Attribution-ShareAlike 3.0
+https://creativecommons.org/licenses/by-sa/3.0/
