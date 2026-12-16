@@ -1,4 +1,3 @@
-import { syncCloudOcrFreeUseCount } from "./cloudOcrUsage";
 import { captureEvent } from "../../lib/posthog";
 import { ensureActiveExperimentAssignments } from "../../lib/experiments";
 
@@ -7,29 +6,12 @@ const WEBSITE_URL = (
   import.meta.env.VITE_WEBSITE_URL || "https://www.zhonglens.dev"
 ).replace(/\/$/, "");
 
-async function ensureInstallTrackingState({ syncUsage = false } = {}) {
-  const syncStorage = await chrome.storage.sync.get([
-    "anonInstallId",
-    "cloudOcrFreeUseCount",
-  ]);
-  let shouldSyncUsage = syncUsage;
-
+async function ensureInstallTrackingState() {
+  const syncStorage = await chrome.storage.sync.get("anonInstallId");
   if (!syncStorage["anonInstallId"]) {
     await chrome.storage.sync.set({
       ["anonInstallId"]: crypto.randomUUID(),
     });
-    shouldSyncUsage = true;
-  }
-
-  if (typeof syncStorage["cloudOcrFreeUseCount"] !== "number") {
-    await chrome.storage.sync.set({
-      ["cloudOcrFreeUseCount"]: 0,
-    });
-    shouldSyncUsage = true;
-  }
-
-  if (shouldSyncUsage) {
-    await syncCloudOcrFreeUseCount();
   }
 
   await ensureActiveExperimentAssignments();
@@ -65,20 +47,16 @@ export function initGeneralHandlers() {
     return true;
   });
 
-  chrome.runtime.onInstalled.addListener(() => {
+  chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+    // Keep existing crop, shortcut and appearance settings on updates.
+    if (reason !== "install") return;
+
     const defaultSettings = {
       crop: false,
       cropXStart: 0,
       cropYStart: 0,
       cropXEnd: undefined,
       cropYEnd: undefined,
-      serverProcessingEnabled: true,
-      devSettingsEnabled: false,
-      ocrSpeed: 4,
-      maxDim: 800,
-      downscaleFurther: true,
-      applyThresh: false,
-      thresh: 128,
       captionBgEnabled: true,
       captionTextColor: DEFAULT_CAPTION_TEXT_COLOR,
       overlayToolbarHidden: false,
@@ -87,24 +65,10 @@ export function initGeneralHandlers() {
       openCropShortcut: ["ctrl", "u"],
       closeCropShortcut: ["ctrl", "i"],
       hasPressedCaptureTabButton: false,
+      hasCompletedOnboarding: false,
     };
 
-    chrome.storage.sync.set(defaultSettings);
-    console.log("Service worker installed");
-  });
-
-  // listener for install tracking state
-  chrome.runtime.onInstalled.addListener(async () => {
-    await ensureInstallTrackingState({ syncUsage: true });
-  });
-
-  chrome.runtime.onInstalled.addListener(async ({ reason }) => {
-    if (reason !== "install") return;
-
-    await chrome.storage.sync.set({
-      hasCompletedOnboarding: false,
-      hasPressedCaptureTabButton: false,
-    });
+    await chrome.storage.sync.set(defaultSettings);
 
     // Open the website tutorial.
     await chrome.tabs.create({
