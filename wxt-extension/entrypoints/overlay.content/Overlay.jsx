@@ -1,69 +1,32 @@
+import { isTryPage, postTryPageEvent, completeTutorial } from "./tutorial";
 import { useState, useEffect, useRef } from "react";
 import { sendMessage } from "webext-bridge/content-script";
 import { captureEvent } from "@/lib/posthog";
-import { getRemainingCloudOcrUses } from "@/lib/cloudOcr";
 import {
   getOcrAnalyticsProperties,
   getOcrFailureCode,
   NO_TEXT_FOUND_ERROR,
 } from "@/lib/ocrAnalytics";
 import {
-  getExperimentVariant,
-  OCR_MODE_PLACEMENT_EXPERIMENT,
-  OCR_MODE_PLACEMENT_VARIANTS,
-} from "@/lib/experiments";
-import {
   OCR_TEXT_HOVER_END_EVENT,
   OCR_TEXT_HOVER_EVENT,
   removeLightDomTextLayer,
-  renderLightDomTextLayer,
+  renderTextLayer,
 } from "./lightDomTextLayer";
+import Dictionary from "./Dictionary";
 import OverlayToolbar from "./OverlayToolbar";
 
 const OVERLAY_CHROME_REVEAL_DELAY_MS = 50;
 const TOOLBAR_AUTO_HIDE_DELAY_MS = 50;
 const TOOLBAR_AUTO_SHOW_DELAY_MS = 100;
-const TRY_PAGE_HOSTS = new Set([
-  "zhonglens.dev",
-  "www.zhonglens.dev",
-  "localhost",
-  "127.0.0.1",
-]);
 // The try page marks the demo frame so tutorial instructions are not OCR'd.
 const TRY_PAGE_DEMO_TARGET_SELECTOR = "[data-zhonglens-demo-target]";
-
-function isTryPage() {
-  const normalizedPathname = window.location.pathname.replace(/\/$/, "");
-
-  return (
-    normalizedPathname === "/try" && TRY_PAGE_HOSTS.has(window.location.hostname)
-  );
-}
-
-function postTryPageEvent(payload) {
-  if (!isTryPage()) return;
-
-  window.postMessage(
-    {
-      source: "zhonglens-extension",
-      version: 1,
-      ...payload,
-    },
-    window.location.origin,
-  );
-}
 
 function notifyTryPageOcrCompleted({ mode, textBlocksCount }) {
   postTryPageEvent({
     type: "ZHONGLENS_OCR_COMPLETED",
     processing_mode: mode,
     text_blocks_count: textBlocksCount,
-  });
-}
-
-function notifyTryPageOcrTextHovered() {
-  postTryPageEvent({
-    type: "ZHONGLENS_OCR_TEXT_HOVERED",
   });
 }
 
@@ -119,13 +82,10 @@ export default ({ onClose }) => {
   const [startX, setStartX] = useState(0);
   const [startY, setStartY] = useState(0);
   const [status, setStatus] = useState("Analyzing...");
-  const [mode, setMode] = useState();
   const [settings, setSettings] = useState({});
-  const [isSubscribed, setIsSubscribed] = useState(false);
   const [overlayChromeVisible, setOverlayChromeVisible] = useState(false);
   const [toolbarAutoHidden, setToolbarAutoHidden] = useState(false);
   const overlayChromeTimerRef = useRef(null);
-  const tryPageOnboardingCompletedRef = useRef(false);
   // The auto-hide refs keep delayed hover work predictable. React state drives
   // rendering, while these refs let timeout/event callbacks see the latest
   // timer, current state, and already-scheduled state without re-rendering.
@@ -134,32 +94,8 @@ export default ({ onClose }) => {
   const pendingToolbarAutoHiddenRef = useRef(null);
 
   async function getSettings() {
-    const experimentVariant = await getExperimentVariant(
-      OCR_MODE_PLACEMENT_EXPERIMENT,
-    );
     const response = await chrome.storage.sync.get(null);
-    setSettings({
-      ...response,
-      [OCR_MODE_PLACEMENT_EXPERIMENT.storageKey]: experimentVariant,
-    });
-    setMode(response.serverProcessingEnabled ? "Cloud OCR" : "Local OCR");
-    return response;
-  }
-
-  async function getSubscriptionStatus() {
-    try {
-      const res = await sendMessage(
-        "GET_SUBSCRIPTION_STATUS",
-        { useCached: true },
-        "background",
-      );
-
-      if (res?.ok) {
-        setIsSubscribed(Boolean(res.userSubscribed));
-      }
-    } catch (error) {
-      console.error("Failed to get subscription status:", error);
-    }
+    setSettings(response);
   }
 
   async function screenshot() {
@@ -205,10 +141,7 @@ export default ({ onClose }) => {
       void captureEvent("ocr_failed", {
         ...eventProperties,
         duration_ms: Math.round(performance.now() - startedAt),
-        error_code: getOcrFailureCode(
-          fullErrorCode,
-          eventProperties.processing_mode,
-        ),
+        error_code: getOcrFailureCode(fullErrorCode),
         full_error_code: fullErrorCode,
       });
       setError(fullErrorCode);
@@ -219,39 +152,8 @@ export default ({ onClose }) => {
       window.clearTimeout(overlayChromeTimerRef.current);
       return;
     }
-    setStatus("Untangling response...");
-    const resultData = res?.result;
+    const data = res.result;
     const mode = res?.mode;
-
-    let data = [];
-
-    if (mode === "server_ocr") {
-      data = resultData.rec_texts.map((text, index) => {
-        return [text, resultData.rec_polys[index]];
-      });
-    } else if (mode === "local_ocr") {
-      data = resultData
-        .filter((item) => item.confidence > 50)
-        .map((item) => {
-          const bbox = item.bbox;
-          const fullBoundingBox = [
-            [bbox.x0, bbox.y0],
-            [bbox.x1, bbox.y0],
-            [bbox.x1, bbox.y1],
-            [bbox.x0, bbox.y1],
-          ];
-          let filteredText = "";
-          for (const word of item.words) {
-            if (word.confidence > 60) {
-              filteredText += word.text;
-            } else {
-              filteredText += " ";
-            }
-          }
-          return [filteredText, fullBoundingBox];
-        });
-    }
-
     // This event means OCR work actually started and returned a response.
     // Keep these property names aligned with ocr_requested for easy comparison.
     void captureEvent("ocr_started", {
@@ -313,13 +215,6 @@ export default ({ onClose }) => {
     }
   }
 
-  async function toggleCloudOcrMode() {
-    const newEnabled = !cloudOcrEnabled;
-    await updateOverlaySetting({ serverProcessingEnabled: newEnabled });
-    setMode(newEnabled ? "Cloud OCR" : "Local OCR");
-    void captureEvent("cloud_ocr_toggled", { enabled: newEnabled });
-  }
-
   async function updateOverlayToolbarHidden(hidden) {
     await updateOverlaySetting({ overlayToolbarHidden: hidden });
   }
@@ -359,7 +254,6 @@ export default ({ onClose }) => {
   useEffect(() => {
     void (async () => {
       await getSettings();
-      await getSubscriptionStatus();
       await screenshot();
     })();
 
@@ -385,12 +279,6 @@ export default ({ onClose }) => {
 
         return nextSettings;
       });
-
-      if (changes.serverProcessingEnabled) {
-        setMode(
-          changes.serverProcessingEnabled.newValue ? "Cloud OCR" : "Local OCR",
-        );
-      }
     };
 
     chrome.storage.onChanged.addListener(handleStorageChange);
@@ -435,15 +323,7 @@ export default ({ onClose }) => {
     };
 
     const handleOcrTextHover = (event) => {
-      notifyTryPageOcrTextHovered();
-
-      if (isTryPage() && !tryPageOnboardingCompletedRef.current) {
-        tryPageOnboardingCompletedRef.current = true;
-        chrome.storage.sync.set({ hasCompletedOnboarding: true }).catch(() => {
-          tryPageOnboardingCompletedRef.current = false;
-        });
-        void captureEvent("onboarding_completed", { source: "try_page" });
-      }
+      completeTutorial();
 
       // lightDomTextLayer decides whether the hovered OCR text sits in the
       // toolbar's area. Bottom-third text asks the toolbar to fade out.
@@ -471,20 +351,38 @@ export default ({ onClose }) => {
     };
   }, []);
 
-  useEffect(() => {
-    if (error || data.length === 0) {
-      removeLightDomTextLayer();
-      return;
-    }
+  const dictionaryLayer = useRef(null);
+  const builtIn = settings.dictionaryEnabled ?? true;
+  const showText = !loading && !error && data.length > 0;
 
-    void renderLightDomTextLayer({
+  useEffect(() => {
+    if (!showText) return;
+    const container = dictionaryLayer.current;
+    renderTextLayer({
       data,
       scalingFactor,
       crop,
       startX,
       startY,
+      dictionaryLayer: container,
+      textColor: settings.captionTextColor,
+      bgEnabled: settings.captionBgEnabled ?? true,
     });
-  }, [data, scalingFactor, crop, startX, startY, error]);
+    return () => {
+      if (container) container.replaceChildren();
+      else removeLightDomTextLayer();
+    };
+  }, [
+    showText,
+    builtIn,
+    data,
+    scalingFactor,
+    crop,
+    startX,
+    startY,
+    settings.captionTextColor,
+    settings.captionBgEnabled,
+  ]);
 
   const selectedCropBox = (() => {
     const xStart = Number(settings.cropXStart);
@@ -507,15 +405,7 @@ export default ({ onClose }) => {
 
   const cropModeEnabled = Boolean(settings.crop);
   const cropBox = cropModeEnabled ? selectedCropBox : null;
-  const cloudOcrEnabled = Boolean(settings.serverProcessingEnabled);
   const overlayToolbarHidden = Boolean(settings.overlayToolbarHidden);
-  const cloudOcrRemainingCount = getRemainingCloudOcrUses(
-    settings.cloudOcrFreeUseCount,
-  );
-  const showCloudUsage = cloudOcrEnabled && !isSubscribed;
-  const showCloudOcrSwitch =
-    settings[OCR_MODE_PLACEMENT_EXPERIMENT.storageKey] !==
-    OCR_MODE_PLACEMENT_VARIANTS.CLOUD_FIRST;
   const scanAgainDisabled =
     loading ||
     (!data.length && !error) ||
@@ -527,6 +417,18 @@ export default ({ onClose }) => {
       className="font-noto pointer-events-none fixed top-0 left-0 h-screen w-screen"
       style={{ zIndex: 2147483647, fontSize: "16px" }}
     >
+      {showText && builtIn && (
+        <>
+          <div
+            ref={dictionaryLayer}
+            className="pointer-events-none absolute inset-0"
+          />
+          <Dictionary
+            layer={dictionaryLayer}
+            cantonese={settings.cantoneseEnabled ?? false}
+          />
+        </>
+      )}
       {showOverlayChrome && (
         <button
           type="button"
@@ -580,7 +482,8 @@ export default ({ onClose }) => {
             {status}
           </span>
           <span className="text-overlay-muted mt-[4px] text-[12px] leading-[16px]">
-            Using {mode} - Crop {cropModeEnabled ? "enabled" : "disabled"}.
+            Scanning on this device with crop{" "}
+            {cropModeEnabled ? "enabled" : "disabled"}.
           </span>
           <span className="text-overlay-muted mt-[4px] text-[10px] leading-[16px]">
             {cropBox
@@ -600,16 +503,11 @@ export default ({ onClose }) => {
         <OverlayToolbar
           loading={loading}
           cropModeEnabled={cropModeEnabled}
-          cloudOcrEnabled={cloudOcrEnabled}
-          showCloudUsage={showCloudUsage}
-          showCloudOcrSwitch={showCloudOcrSwitch}
-          cloudOcrRemainingCount={cloudOcrRemainingCount}
           scanAgainDisabled={scanAgainDisabled}
           hidden={overlayToolbarHidden}
           autoHidden={toolbarAutoHidden}
           onToggleCropMode={toggleCropMode}
           onEditCropRegion={editCropRegion}
-          onToggleCloudOcrMode={toggleCloudOcrMode}
           onScanAgain={scanAgain}
           onHiddenChange={updateOverlayToolbarHidden}
         />

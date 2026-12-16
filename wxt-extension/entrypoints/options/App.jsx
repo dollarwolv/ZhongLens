@@ -1,4 +1,3 @@
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Field,
   FieldGroup,
@@ -7,67 +6,16 @@ import {
   FieldSeparator,
   FieldLabel,
 } from "@/components/ui/field";
-import { Label } from "@/components/ui/label";
-import { Slider } from "@/components/ui/slider";
-import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Button } from "@/components/ui/button";
 import Colorful from "@uiw/react-color-colorful";
 
-import { useEffect, useState, useMemo } from "react";
-
-import { useRecordHotkeys } from "react-hotkeys-hook";
+import { useEffect, useState } from "react";
 
 import ShortcutRecorder from "./ShortcutRecorder";
-import { captureEvent } from "@/lib/posthog";
-import {
-  getExperimentVariant,
-  OCR_MODE_PLACEMENT_EXPERIMENT,
-  OCR_MODE_PLACEMENT_VARIANTS,
-} from "@/lib/experiments";
-
-function ServerProcessingField({ settings, setSettings }) {
-  function toggleServerProcessing() {
-    const newEnabled = !settings.serverProcessingEnabled;
-    setSettings({
-      ...settings,
-      serverProcessingEnabled: newEnabled,
-    });
-    void captureEvent("cloud_ocr_toggled", { enabled: newEnabled });
-  }
-
-  return (
-    <Field orientation="vertical" className="">
-      <div className="flex gap-3">
-        <Switch
-          id="enable-server-processing"
-          checked={settings.serverProcessingEnabled}
-          onCheckedChange={toggleServerProcessing}
-          name="enable-server-processing"
-        />
-        <FieldLabel htmlFor="enable-server-processing">
-          Enable server processing
-        </FieldLabel>
-      </div>
-      <FieldDescription>
-        By default, OCR is performed locally in your browser. However, server
-        processing is both quicker and more accurate. We don't store your
-        screenshot data.
-      </FieldDescription>
-    </Field>
-  );
-}
 
 function App() {
   const [hydrated, setHydrated] = useState(false);
   const [settings, setSettings] = useState({});
-
-  const normalizedOcrSpeed = Math.min(
-    Math.max(Number(settings.ocrSpeed) || 2, 1),
-    4,
-  );
-
-  const [keys, { start, stop, isRecording }] = useRecordHotkeys();
 
   const triggerOcrInfo = {
     title: "Trigger OCR",
@@ -101,21 +49,9 @@ function App() {
   };
 
   async function loadSettings() {
-    const experimentVariant = await getExperimentVariant(
-      OCR_MODE_PLACEMENT_EXPERIMENT,
-    );
     const settingsFromStorage = await chrome.storage.sync.get(null);
-    setSettings({
-      ...settingsFromStorage,
-      [OCR_MODE_PLACEMENT_EXPERIMENT.storageKey]: experimentVariant,
-      ocrSpeed: Math.min(
-        Math.max(Number(settingsFromStorage.ocrSpeed) || 2, 1),
-        4,
-      ),
-    });
+    setSettings(settingsFromStorage);
     setHydrated(true);
-    console.log("first settings:");
-    console.log(settings);
   }
 
   useEffect(() => {
@@ -127,62 +63,102 @@ function App() {
     const timeout = setTimeout(() => {
       chrome.storage.sync.set(settings);
     }, 500);
-    console.log("saveed settings: ");
-    console.log(settings);
 
     return () => clearTimeout(timeout);
   }, [hydrated, settings]);
+
+  // The popup can close immediately after a click. Save these switches now
+  // instead of waiting for the color picker's delayed save.
+  function setDictionaryOption(key, value) {
+    setSettings((current) => ({ ...current, [key]: value }));
+    void chrome.storage.sync.set({ [key]: value });
+  }
+
+  const dictionaryEnabled = settings.dictionaryEnabled ?? true;
 
   if (!hydrated) {
     return <div className="w-100 p-4 text-center text-sm">Loading...</div>;
   }
 
-  const showCloudOcrInDeveloperSettings =
-    settings[OCR_MODE_PLACEMENT_EXPERIMENT.storageKey] ===
-    OCR_MODE_PLACEMENT_VARIANTS.CLOUD_FIRST;
-  const showCloudOcrInMainSettings = !showCloudOcrInDeveloperSettings;
-
   return (
     <div className="w-100 p-4">
       <h1 className="mt-4 w-full text-center text-3xl font-bold">Settings</h1>
-      <FieldGroup className="mt-8">
-        {/* In the control variant, this keeps the existing Settings placement. */}
-        {showCloudOcrInMainSettings && (
-          <>
-            <ServerProcessingField
-              settings={settings}
-              setSettings={setSettings}
-            />
-            <FieldSeparator />
-          </>
-        )}
-        {/* OCR speed/accuracy tradeoff */}
-        <Field>
-          <FieldTitle>OCR Speed/Accuracy</FieldTitle>
-          <FieldDescription>
-            Change this setting to tune cloud OCR preprocessing. Higher levels
-            preserve more image detail but usually take longer to process.
-          </FieldDescription>
-          <div className="flex w-full items-center justify-between">
-            <span className="text-muted-foreground">Faster</span>
-            <span className="text-muted-foreground">More accurate</span>
-          </div>
-          <Slider
-            // needs to be an array otherwise will crash
-            value={[normalizedOcrSpeed]}
-            onValueChange={(value) => {
-              setSettings({
-                ...settings,
-                ocrSpeed: value[0],
-              });
-            }}
-            min={1}
-            max={4}
-            step={1}
-          />
-        </Field>
-        <FieldSeparator />
-      </FieldGroup>
+      <section>
+        <h2 className="mt-8 mb-4 text-3xl">Dictionary</h2>
+        <FieldGroup className="gap-4">
+          <Field>
+            <div className="flex items-center gap-3">
+              <Switch
+                id="dictionary"
+                checked={dictionaryEnabled}
+                onCheckedChange={(value) =>
+                  setDictionaryOption("dictionaryEnabled", value)
+                }
+              />
+              <FieldLabel htmlFor="dictionary">Built-in dictionary</FieldLabel>
+            </div>
+            <FieldDescription>
+              Hover over the first character of a word to see Pinyin and English
+              definitions. Turn this off to use another dictionary extension.
+            </FieldDescription>
+          </Field>
+          <Field>
+            <div className="flex items-center gap-3">
+              <Switch
+                id="shift-hover"
+                disabled={!dictionaryEnabled}
+                checked={settings.shiftHoverEnabled ?? true}
+                onCheckedChange={(value) =>
+                  setDictionaryOption("shiftHoverEnabled", value)
+                }
+              />
+              <FieldLabel htmlFor="shift-hover">Shift + hover</FieldLabel>
+            </div>
+            <FieldDescription>
+              Hold Shift and hover over a word to look it up. Release Shift to
+              close. Turn this off to use only your scan shortcut or Capture
+              Tab.
+            </FieldDescription>
+          </Field>
+          <Field>
+            <div className="flex items-center gap-3">
+              <Switch
+                id="cantonese"
+                disabled={!dictionaryEnabled}
+                checked={settings.cantoneseEnabled ?? false}
+                onCheckedChange={(value) =>
+                  setDictionaryOption("cantoneseEnabled", value)
+                }
+              />
+              <FieldLabel htmlFor="cantonese">Show Cantonese</FieldLabel>
+            </div>
+            <FieldDescription>
+              Add Jyutping readings and Cantonese vocabulary where available.
+            </FieldDescription>
+          </Field>
+          <p className="text-muted-foreground text-xs leading-5">
+            <a
+              className="underline"
+              target="_blank"
+              rel="noreferrer"
+              href="https://www.mdbg.net/chinese/dictionary?page=cc-cedict"
+            >
+              CC-CEDICT
+            </a>{" "}
+            (CC BY-SA 4.0) and{" "}
+            <a
+              className="underline"
+              target="_blank"
+              rel="noreferrer"
+              href="https://cantonese.org/download.html"
+            >
+              CC-Canto and readings
+            </a>{" "}
+            by Pleco (CC BY-SA 3.0).
+          </p>
+          <FieldSeparator />
+        </FieldGroup>
+      </section>
       <div>
         <h1 className="mt-8 mb-4 text-3xl">Appearance</h1>
         <FieldGroup className="mt-2">
@@ -209,7 +185,7 @@ function App() {
                 }
                 name="enable-caption-background"
               />
-              <FieldLabel htmlFor="enable-server-processing">
+              <FieldLabel htmlFor="enable-caption-background">
                 Enable Caption Background
               </FieldLabel>
             </div>
@@ -268,130 +244,7 @@ function App() {
           />
           <FieldSeparator />
         </FieldGroup>
-        {/* dev settings enabled */}
-        <FieldGroup>
-          <Field orientation="horizontal" className="mt-6">
-            <Checkbox
-              id="enable-dev-settings"
-              checked={settings.devSettingsEnabled}
-              onCheckedChange={() =>
-                setSettings({
-                  ...settings,
-                  devSettingsEnabled: !settings.devSettingsEnabled,
-                })
-              }
-              name="enable-dev-settings"
-            />
-            <FieldLabel htmlFor="enable-dev-settings">
-              Enable dev settings
-            </FieldLabel>
-          </Field>
-          <FieldSeparator />
-        </FieldGroup>
       </div>
-      {settings.devSettingsEnabled && (
-        <div>
-          <h1 className="mt-8 text-3xl">Developer settings</h1>
-          <FieldGroup className="mt-2">
-            {/* In cloud_first, the OCR mode switch is only available here. */}
-            {showCloudOcrInDeveloperSettings && (
-              <>
-                <ServerProcessingField
-                  settings={settings}
-                  setSettings={setSettings}
-                />
-                <FieldSeparator />
-              </>
-            )}
-            {/* max image dims */}
-            <Field orientation="vertical" className="mt-6">
-              <div className="flex gap-3">
-                <Switch
-                  id="enable-downscale-further"
-                  checked={settings.downscaleFurther}
-                  onCheckedChange={() =>
-                    setSettings({
-                      ...settings,
-                      downscaleFurther: !settings.downscaleFurther,
-                    })
-                  }
-                  name="enable-downscale-further"
-                />
-                <FieldLabel htmlFor="enable-downscale-further">
-                  Downscale further before cloud OCR
-                </FieldLabel>
-              </div>
-              <FieldDescription>
-                When enabled, the screenshot will be scaled down to the maximum
-                image dimension below before being sent for cloud OCR.
-              </FieldDescription>
-            </Field>
-            <FieldSeparator />
-            <Field>
-              <FieldLabel htmlFor="max-dimension">
-                Maximum image dimension
-              </FieldLabel>
-              <FieldDescription>
-                Maximum dimension that screenshot gets scaled down to before
-                being analyzed. Higher resolution = more accurate. Lower
-                resolution = faster processing. Recommended to keep between 640
-                (very low) and 1200 (probably good enough).
-              </FieldDescription>
-              <Input
-                type="number"
-                id="max-dimension"
-                value={settings.maxDim ?? ""}
-                onChange={(e) => {
-                  setSettings({ ...settings, maxDim: e.target.value });
-                }}
-              />
-              <span className="text-muted-foreground">
-                Example: a screenshot is originally 1920x1080px. If the max
-                resolution is set to 800, it gets downscaled to 800x450px.
-              </span>
-            </Field>
-            <FieldSeparator />
-            <Field orientation="vertical" className="">
-              <div className="flex gap-3">
-                <Switch
-                  id="enable-apply-thresh"
-                  checked={settings.applyThresh}
-                  onCheckedChange={() =>
-                    setSettings({
-                      ...settings,
-                      applyThresh: !settings.applyThresh,
-                    })
-                  }
-                  name="enable-apply-thresh"
-                />
-                <FieldLabel htmlFor="enable-apply-thresh">
-                  Apply thresholding
-                </FieldLabel>
-              </div>
-              <FieldDescription>
-                Convert the image into a black-and-white thresholded version
-                before cloud OCR.
-              </FieldDescription>
-            </Field>
-            <FieldSeparator />
-            <Field>
-              <FieldLabel htmlFor="threshold-value">Threshold value</FieldLabel>
-              <FieldDescription>
-                Pixel brightness cutoff used when thresholding is enabled.
-              </FieldDescription>
-              <Input
-                type="number"
-                id="threshold-value"
-                value={settings.thresh ?? 128}
-                disabled={!settings.applyThresh}
-                onChange={(e) => {
-                  setSettings({ ...settings, thresh: e.target.value });
-                }}
-              />
-            </Field>
-          </FieldGroup>
-        </div>
-      )}
     </div>
   );
 }

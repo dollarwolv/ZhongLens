@@ -3,7 +3,6 @@ export default function ToolbarSwitch({
   active,
   activeIcon,
   inactiveIcon,
-  badge,
   onClick,
   disabled = false,
 }) {
@@ -18,11 +17,6 @@ export default function ToolbarSwitch({
       onClick={onClick}
       disabled={disabled}
     >
-      {badge !== undefined && badge !== null && (
-        <span className="pointer-events-none absolute -top-[4px] -right-[4px] z-10 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-black px-[5px] text-[10px] leading-none font-semibold text-white shadow">
-          {badge}
-        </span>
-      )}
       <span
         className={`relative flex h-[24px] w-[48px] items-center rounded-full border px-[1px] text-[10px] font-medium transition-colors ${
           active

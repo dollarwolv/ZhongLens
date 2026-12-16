@@ -1,0 +1,8 @@
+PaddleOCR PP-OCRv5 Mobile models (Apache License 2.0)
+These are the official PaddleOCR.js ONNX archives, renamed for local use.
+det.tar
+https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv5_mobile_det_onnx_infer.tar
+rec.tar
+https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv5_mobile_rec_onnx_infer.tar
+
+OpenCV.js is bundled with modified JavaScript wrappers for Chrome extension compatibility.

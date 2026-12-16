@@ -1,0 +1,46 @@
+{
+  "title": "ZhongLens FAQ",
+  "description": "Quick answers about scanning, hovering, and getting the most out of ZhongLens.",
+  "items": [
+    {
+      "id": "scan-page",
+      "question": "How do I scan the page I’m looking at?",
+      "answer": "Use the shortcut to quickly scan the page (default: CTRL+O to open, CTRL+L to close).\nYou can customize this shortcut in the settings. Alternatively, open the ZhongLens popup and click Capture Tab.\nZhongLens will analyze the current tab so you can hover over detected Chinese text."
+    },
+    {
+      "id": "shift-hover",
+      "question": "Can I look up a word without scanning the whole page?",
+      "answer": "Point at the first character and hold Shift briefly. ZhongLens reads the area around your pointer once. Keep holding Shift to explore nearby words, then release to close. To scan another area, release and hold Shift again. This experimental shortcut requires the built-in dictionary and can be turned off in Settings."
+    },
+    {
+      "id": "hover-results",
+      "question": "How do I see translations or lookup information?",
+      "answer": "Hover over the first character of a recognized word. The built-in dictionary shows Pinyin and English definitions. In Settings, turn on Show Cantonese for Jyutping, or turn off the built-in dictionary to use another extension."
+    },
+    {
+      "id": "best-results",
+      "question": "How do I get the best results possible?",
+      "answer": "Pause the video on a clear frame. Use Crop Mode to select the entire subtitle, leaving a little space around the characters."
+    },
+    {
+      "id": "crop-mode",
+      "question": "What does Crop mode do?",
+      "answer": "Crop Mode scans just the area you select. For videos, choose a region that fits both short and long subtitles."
+    },
+    {
+      "id": "free-scans",
+      "question": "How many scans can I run?",
+      "answer": "ZhongLens is free. Scan as often as you like without an account."
+    },
+    {
+      "id": "local-ocr",
+      "question": "Where are my screenshots processed?",
+      "answer": "PaddleOCR reads the image in your browser. ZhongLens does not upload your screenshots for recognition."
+    },
+    {
+      "id": "found-bug",
+      "question": "I found a bug. How do I report it?",
+      "answer": "Please send me an email at dev@zhonglens.dev. I will do my best to fix all bugs immediately."
+    }
+  ]
+}

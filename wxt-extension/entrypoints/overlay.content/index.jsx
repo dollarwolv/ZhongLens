@@ -1,40 +1,14 @@
 import ReactDOM from "react-dom/client";
 import Overlay from "./Overlay";
+import { postTryPageEvent, registerTutorial } from "./tutorial";
+import QuickLookup from "./QuickLookup";
+import { registerShiftHover } from "./shiftHover";
 import "~/assets/tailwind.app.css";
 import { registerOverlayShortcuts } from "../../lib/shortcuts";
 import { captureEvent } from "@/lib/posthog";
 import { getOcrAnalyticsProperties } from "@/lib/ocrAnalytics";
-import { sendMessage } from "webext-bridge/content-script";
 
 const OCR_POPOVER_ID = "zhonglens-ocr-overlay-popover";
-const TRY_PAGE_HOSTS = new Set([
-  "zhonglens.dev",
-  "www.zhonglens.dev",
-  "localhost",
-  "127.0.0.1",
-]);
-
-function isTryPage() {
-  const normalizedPathname = window.location.pathname.replace(/\/$/, "");
-
-  return (
-    normalizedPathname === "/try" && TRY_PAGE_HOSTS.has(window.location.hostname)
-  );
-}
-
-function postTryPageEvent(payload) {
-  if (!isTryPage()) return;
-
-  window.postMessage(
-    {
-      source: "zhonglens-extension",
-      version: 1,
-      ...payload,
-    },
-    window.location.origin,
-  );
-}
-
 // Popovers use the browser top layer like modal dialogs, but they do not make
 // the rest of the document inert. That keeps OCR text compatible with popup
 // dictionary extensions while still beating high-z-index page chrome.
@@ -62,31 +36,10 @@ function pinShadowHostToTopLeft(shadowHost) {
   shadowHost.style.setProperty("z-index", "2147483647", "important");
 }
 
-async function getUserAnalyticsStatus() {
-  // The shortcut runs in the page content script, so it asks the background
-  // worker for the same auth/subscription state the popup already knows.
-  const sessionRes = await sendMessage("AUTH_GET_SESSION", {}, "background");
-  const isLoggedIn = Boolean(sessionRes?.session);
-  let isSubscribed = false;
-
-  if (isLoggedIn) {
-    const subscriptionRes = await sendMessage(
-      "GET_SUBSCRIPTION_STATUS",
-      { useCached: true },
-      "background",
-    );
-    isSubscribed = Boolean(subscriptionRes?.userSubscribed);
-  }
-
-  return { isLoggedIn, isSubscribed };
-}
-
 async function captureOcrRequestedFromShortcut() {
   try {
-    const userStatus = await getUserAnalyticsStatus();
     const properties = await getOcrAnalyticsProperties({
       trigger: "shortcut",
-      ...userStatus,
     });
     await captureEvent("ocr_requested", properties);
   } catch (error) {
@@ -99,6 +52,8 @@ export default defineContentScript({
   matches: ["<all_urls>"],
   cssInjectionMode: "ui",
   async main(ctx) {
+    let quickPoint = null;
+    registerTutorial(ctx);
     const ui = await createShadowRootUi(ctx, {
       name: "zhonglens-ocr-overlay",
       position: "inline",
@@ -144,17 +99,42 @@ export default defineContentScript({
 
         const root = ReactDOM.createRoot(app);
         root.render(
-          <Overlay
-            onClose={() => {
-              ui.remove();
-            }}
-          />,
+          quickPoint ? (
+            <QuickLookup point={quickPoint} preview />
+          ) : (
+            <Overlay onClose={() => ui.remove()} />
+          ),
         );
         return root;
       },
       onRemove: (root) => {
+        quickPoint = null;
         root?.unmount();
         removeOcrPopover();
+      },
+    });
+
+    // Fullscreen players can move above a previously opened popover.
+    ctx.addEventListener(document, "fullscreenchange", () => {
+      const popover = document.getElementById(OCR_POPOVER_ID);
+      if (!popover?.isConnected) return;
+      if (popover.matches(":popover-open")) popover.hidePopover();
+      popover.showPopover();
+    });
+
+    await registerShiftHover(ctx, {
+      busy: () => ui.mounted && !quickPoint,
+      preview: (point) => {
+        quickPoint = point;
+        ui.mount();
+      },
+      open: (point) => {
+        // Reuse the preview and scan at the latest cursor position.
+        if (quickPoint) ui.mounted.render(<QuickLookup point={point} />);
+      },
+      close: () => {
+        // Shift release must never close a regular Ctrl+O scan.
+        if (quickPoint) ui.remove();
       },
     });
 
