@@ -70,9 +70,17 @@ export default function TryDemoExperience() {
         </div>
 
         <div className="mx-auto max-w-3xl space-y-2 text-center text-[#665f55]">
-          <p>
-            {shiftEnabled ? "For a full scan, press " : "Shift + hover is off. Press "}
-            <strong>Ctrl + O</strong> or open ZhongLens and click <strong>Capture Tab</strong>.
+          <p aria-live="polite">
+            {textHovered && quickLookup ? (
+              <span className="rounded-md bg-[#ffedbd] px-2 py-1 text-[#30231d]">
+                Release Shift, then press <strong>Ctrl + O</strong> to scan the entire visible page with Crop Mode off.
+              </span>
+            ) : (
+              <>
+                {shiftEnabled ? "For a full scan, press " : "Shift + hover is off. Press "}
+                <strong>Ctrl + O</strong> or open ZhongLens and click <strong>Capture Tab</strong>.
+              </>
+            )}
           </p>
           <p className="text-sm">
             {shiftEnabled ? "Turn off Shift + hover" : "Manage Shift + hover"} in{" "}
