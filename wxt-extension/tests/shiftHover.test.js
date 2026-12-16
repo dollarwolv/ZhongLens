@@ -56,15 +56,20 @@ test("Shift needs a deliberate hold outside editors and scans only once", async 
       },
     },
   };
+  let previewing = false;
   let visible = false;
   const scans = [];
   await registerShiftHover(ctx, {
     busy: () => visible,
+    preview() {
+      previewing = true;
+    },
     open(point) {
       scans.push(point);
       visible = true;
     },
     close() {
+      previewing = false;
       visible = false;
     },
   });
@@ -80,8 +85,11 @@ test("Shift needs a deliberate hold outside editors and scans only once", async 
     () => listeners.blur(),
   ]) {
     listeners.keydown(shift);
+    assert.equal(previewing, true);
+    assert.equal(scans.length, 0);
     t.mock.timers.tick(100);
     cancel();
+    assert.equal(previewing, false);
     t.mock.timers.tick(700);
   }
   document.activeElement = { isContentEditable: true };
@@ -105,8 +113,17 @@ test("Shift needs a deliberate hold outside editors and scans only once", async 
   assert.deepEqual(scans, [{ x: 250, y: 100 }]);
   listeners.keyup(shift);
   assert.equal(visible, false);
+  listeners.keydown(shift);
+  assert.equal(previewing, true);
+  for (let x = 261; x <= 270; x++) {
+    move(x);
+    t.mock.timers.tick(30);
+  }
+  t.mock.timers.tick(320); // Includes the cooldown from the previous scan.
+  assert.deepEqual(scans[1], { x: 270, y: 100 });
+  listeners.keyup(shift);
   listeners.settings({ shiftHoverEnabled: { newValue: false } }, "sync");
   listeners.keydown(shift);
   t.mock.timers.tick(900);
-  assert.equal(scans.length, 1);
+  assert.equal(scans.length, 2);
 });

@@ -127,7 +127,7 @@ export default defineContentScript({
         const root = ReactDOM.createRoot(app);
         root.render(
           quickPoint ? (
-            <QuickLookup point={quickPoint} />
+            <QuickLookup point={quickPoint} preview />
           ) : (
             <Overlay onClose={() => ui.remove()} />
           ),
@@ -150,10 +150,14 @@ export default defineContentScript({
     });
 
     await registerShiftHover(ctx, {
-      busy: () => ui.mounted,
-      open: (point) => {
+      busy: () => ui.mounted && !quickPoint,
+      preview: (point) => {
         quickPoint = point;
         ui.mount();
+      },
+      open: (point) => {
+        // Reuse the preview and scan at the latest cursor position.
+        if (quickPoint) ui.mounted.render(<QuickLookup point={point} />);
       },
       close: () => {
         // Shift release must never close a regular Ctrl+O scan.

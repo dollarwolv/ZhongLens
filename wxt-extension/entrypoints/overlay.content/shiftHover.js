@@ -43,18 +43,28 @@ function canScan(point) {
   );
 }
 
-export async function registerShiftHover(ctx, { busy, open, close }) {
+export async function registerShiftHover(ctx, { busy, preview, open, close }) {
   const keys = ["shiftHoverEnabled", "dictionaryEnabled"];
   const settings = await chrome.storage.sync.get(keys);
   let pointer;
   let waiting = false;
+  let sample;
   let timer;
   let lastScan = -Infinity;
 
   function cancel() {
     clearTimeout(timer);
     waiting = false;
+    sample = null;
     close();
+  }
+
+  function begin() {
+    if (!pointer) return;
+    if (busy() || !canScan(pointer)) return cancel();
+    preview(pointer);
+    sample = { point: pointer, time: performance.now() };
+    schedule();
   }
 
   function schedule() {
@@ -65,7 +75,7 @@ export async function registerShiftHover(ctx, { busy, open, close }) {
     const delay = Math.max(320, lastScan + 600 - performance.now());
     timer = setTimeout(() => {
       waiting = false;
-      if (busy() || !canScan(pointer)) return;
+      if (busy() || !canScan(pointer)) return cancel();
       lastScan = performance.now();
       open(pointer);
     }, delay);
@@ -95,8 +105,9 @@ export async function registerShiftHover(ctx, { busy, open, close }) {
         event.composedPath().some(isEditing)
       )
         return;
+      sample = null;
       waiting = true;
-      schedule();
+      begin();
     },
     { capture: true },
   );
@@ -112,7 +123,19 @@ export async function registerShiftHover(ctx, { busy, open, close }) {
         return;
       }
       pointer = { x: event.clientX, y: event.clientY };
-      if (waiting) schedule();
+      if (!waiting) return;
+      if (!sample) return begin();
+
+      // Measure over short intervals so tiny hand movements don't reset the hold.
+      const now = performance.now();
+      const elapsed = now - sample.time;
+      const distance = Math.hypot(
+        pointer.x - sample.point.x,
+        pointer.y - sample.point.y,
+      );
+      if (elapsed < 40 && distance < 48) return;
+      if (distance > elapsed * 1.1) schedule();
+      sample = { point: pointer, time: now };
     },
     { capture: true },
   );

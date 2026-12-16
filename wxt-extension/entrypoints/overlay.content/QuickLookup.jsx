@@ -5,46 +5,45 @@ import { renderTextLayer } from "./lightDomTextLayer";
 import { pointerCrop } from "./shiftHover";
 
 function ScanSparkles({ cursor }) {
-  // Flip the cluster to the other side near the top and right edges.
-  const left = cursor.x + 34 > window.innerWidth ? cursor.x - 31 : cursor.x + 7;
-  const top = cursor.y < 30 ? cursor.y + 8 : cursor.y - 27;
+  // Leave the center clear so the word under the cursor stays readable.
+  const stars = [
+    [10, 15, 13, "#6ee7b7"],
+    [32, 4, 9, "white"],
+    [52, 18, 14, "#fff5a8"],
+    [53, 43, 9, "#6ee7b7"],
+    [27, 51, 12, "white"],
+    [5, 37, 8, "#fff5a8"],
+  ];
   return (
     <svg
       aria-label="Scanning nearby text"
       role="img"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
+      width="60"
+      height="60"
+      viewBox="0 0 60 60"
       style={{
         position: "fixed",
-        left,
-        top,
+        left: cursor.x - 30,
+        top: cursor.y - 30,
         pointerEvents: "none",
         filter: "drop-shadow(0 1px 2px #000b)",
       }}
     >
-      <path
-        className="zl-twinkle"
-        fill="#6ee7b7"
-        d="M9 5 Q10 13 17 14 Q10 15 9 23 Q8 15 1 14 Q8 13 9 5Z"
-      />
-      <path
-        className="zl-twinkle"
-        fill="white"
-        style={{ animationDelay: "-0.3s" }}
-        d="M18 0 Q19 5 23 6 Q19 7 18 12 Q17 7 13 6 Q17 5 18 0Z"
-      />
-      <path
-        className="zl-twinkle"
-        fill="#fff5a8"
-        style={{ animationDelay: "-0.6s" }}
-        d="M20 14 L21 17 L24 18 L21 19 L20 22 L19 19 L16 18 L19 17Z"
-      />
+      {stars.map(([x, y, size, color], i) => (
+        <g key={i} transform={`translate(${x} ${y}) scale(${size / 16})`}>
+          <path
+            className="zl-twinkle"
+            fill={color}
+            style={{ animationDelay: `-${i * 0.15}s` }}
+            d="M0 -8 Q1 -1 8 0 Q1 1 0 8 Q-1 1 -8 0 Q-1 -1 0 -8Z"
+          />
+        </g>
+      ))}
     </svg>
   );
 }
 
-export default function QuickLookup({ point }) {
+export default function QuickLookup({ point, preview = false }) {
   const layer = useRef(null);
   const [cursor, setCursor] = useState(point);
   const [captured, setCaptured] = useState(false);
@@ -63,6 +62,7 @@ export default function QuickLookup({ point }) {
   }, [loading]);
 
   useEffect(() => {
+    if (preview) return;
     // Match notifications to this hold, even after a rapid release and retry.
     const quickScanId = crypto.randomUUID();
     function onCaptured(event) {
@@ -115,7 +115,15 @@ export default function QuickLookup({ point }) {
       setSettings(preferences);
     }
 
-    scan().catch((error) => {
+    // Give Chrome a clean frame without sparkles before taking the screenshot.
+    async function captureAfterPaint() {
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      );
+      if (!closed) await scan();
+    }
+
+    captureAfterPaint().catch((error) => {
       if (closed) return;
       console.warn("Quick lookup failed", error);
       setMessage("Couldn’t scan. Release Shift and try again.");
@@ -124,12 +132,12 @@ export default function QuickLookup({ point }) {
       closed = true;
       chrome.runtime.onMessage.removeListener(onCaptured);
     };
-  }, [point]);
+  }, [point, preview]);
 
   return (
     <div className="pointer-events-none fixed inset-0">
       <div ref={layer} className="absolute inset-0" />
-      {loading && captured && <ScanSparkles cursor={cursor} />}
+      {loading && (preview || captured) && <ScanSparkles cursor={cursor} />}
       {settings && (
         <Dictionary
           layer={layer}
