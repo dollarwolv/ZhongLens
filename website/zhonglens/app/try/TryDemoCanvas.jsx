@@ -110,13 +110,13 @@ function drawFrame(ctx, cssWidth, cssHeight, backgroundImage, state) {
     ctx.strokeStyle = "rgba(0,0,0,0.45)";
     ctx.lineWidth = 3;
     ctx.strokeText(
-      "Don't see a popup? Install a pop-up dictionary, turn it on, refresh, then try again.",
+      "Learning Cantonese? Turn on Show Cantonese in ZhongLens settings.",
       cssWidth / 2,
       314,
     );
     ctx.fillStyle = "#fef3c7";
     ctx.fillText(
-      "Don't see a popup? Install a pop-up dictionary, turn it on, refresh, then try again.",
+      "Learning Cantonese? Turn on Show Cantonese in ZhongLens settings.",
       cssWidth / 2,
       314,
     );

@@ -5,9 +5,6 @@ import confetti from "canvas-confetti";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import TryDemoCanvas from "./TryDemoCanvas";
 
-const ZHONGWEN_URL =
-  "https://chromewebstore.google.com/detail/zhongwen-chinese-english/kkmlkkjojmombglmlpbpapmhcaljjkde";
-
 export default function TryDemoExperience() {
   const [welcomeDismissed, setWelcomeDismissed] = useState(false);
   const [popupOpened, setPopupOpened] = useState(false);
@@ -72,7 +69,7 @@ export default function TryDemoExperience() {
           </h1>
           <p className="mx-auto mt-5 max-w-lg text-lg leading-8 text-[#665f55]">
             ZhongLens turns Chinese text in images and videos into hoverable
-            text, so you can use a pop-up dictionary anywhere.
+            text, so you can hover over a word to see its meaning.
           </p>
           <button
             type="button"
@@ -112,16 +109,6 @@ export default function TryDemoExperience() {
               completed={textHovered}
               readyToHover={scanCompleted && !textHovered}
             />
-            {textHovered && (
-              <a
-                href={ZHONGWEN_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="absolute top-[60%] left-1/2 inline-flex -translate-x-1/2 items-center justify-center rounded-full bg-[#fffdf8] px-5 py-2.5 text-sm font-bold text-[#191510] shadow-lg ring-1 ring-[#ded6c9] transition hover:bg-[#f3eadf]"
-              >
-                Install Pop-up dictionary
-              </a>
-            )}
           </div>
         </div>
 
