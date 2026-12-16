@@ -99,7 +99,7 @@ export default function Dictionary({ layer, cantonese, initialPoint }) {
       setPopup(null);
     }
 
-    function hover(event) {
+    function hover(event, delay = 65) {
       const letter = event.target;
       if (!letter.hasAttribute("data-character")) return;
       clearTimeout(hideTimer.current);
@@ -137,7 +137,7 @@ export default function Dictionary({ layer, cantonese, initialPoint }) {
             setPopup({ entries: [], anchor: letter.getBoundingClientRect() });
           console.warn("Dictionary lookup failed", error);
         }
-      }, 65);
+      }, delay);
     }
 
     function leave() {
@@ -155,7 +155,7 @@ export default function Dictionary({ layer, cantonese, initialPoint }) {
       const root = container.getRootNode();
       const target = root.elementFromPoint(initialPoint.x, initialPoint.y);
       if (target?.matches(":hover") && container.contains(target))
-        hover({ target });
+        hover({ target }, 0);
     }
     return () => {
       clear();
