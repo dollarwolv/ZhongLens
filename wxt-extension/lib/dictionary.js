@@ -52,18 +52,24 @@ export function lookup(text, mandarin, cantonese) {
       );
       const sounds = readingsForEntry.map((r) => r.jyutping);
       entry.jyutping = [...new Set(sounds)].join(" / ");
-      matches.push({ ...entry, length });
+      entry.length = length;
     }
+    // A word can occur in both dictionaries. Keep its extra Cantonese
+    // meanings under the same headword when the readings already agree.
     for (const entry of spoken) {
-      if (
-        entry.meaning &&
-        !definitions.some(
-          (d) => d.jyutping === entry.jyutping && d.meaning === entry.meaning,
-        )
-      ) {
-        matches.push({ ...entry, length, spoken: true });
+      if (!entry.meaning) continue;
+      const sameWord = definitions.find(
+        (d) =>
+          d.traditional === entry.traditional && d.jyutping === entry.jyutping,
+      );
+      if (!sameWord) {
+        definitions.push({ ...entry, length, spoken: true });
+      } else if (sameWord.meaning !== entry.meaning) {
+        sameWord.cantoneseMeanings ??= [];
+        sameWord.cantoneseMeanings.push(entry.meaning);
       }
     }
+    matches.push(...definitions);
     if (matches.length >= 8) break;
   }
   return matches.slice(0, 8);

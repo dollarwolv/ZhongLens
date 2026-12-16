@@ -39,6 +39,12 @@ function Entry({ entry }) {
         </div>
       )}
       <div>{entry.meaning}</div>
+      {entry.cantoneseMeanings?.map((meaning, i) => (
+        <div key={i}>
+          <strong style={{ color: "#08665c" }}>粵 </strong>
+          {meaning}
+        </div>
+      ))}
     </div>
   );
 }
