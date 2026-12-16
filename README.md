@@ -26,7 +26,7 @@
   <img src="website/zhonglens/public/manga.jpg" alt="ZhongLens drawing selectable OCR text over Chinese text in a comic" width="820">
 </p>
 
-The green text above is ZhongLens's OCR overlay. It sits over text that was originally part of an image, allowing a separate pop-up dictionary extension to detect and explain it.
+The green text above is ZhongLens's OCR overlay. It sits over text that was originally part of an image, so you can hover over a word to look it up.
 
 ## Table of Contents
 
@@ -110,9 +110,13 @@ The normal user flow is:
 3. The screenshot is cropped and resized according to the user's settings.
 4. PaddleOCR reads the image on the device.
 5. The result is converted back into text elements positioned over the page.
-6. A pop-up dictionary can now detect text that was previously only pixels.
+6. Hover over the first character of a word to see readings and definitions.
 
-ZhongLens does not replace a dictionary. It creates the selectable text layer that lets an existing dictionary work in more places.
+### Offline dictionary
+
+The built-in dictionary shows the longest match first, followed by shorter entries. Open **Settings → Dictionary → Show Cantonese** for Jyutping and Cantonese vocabulary. To use a separate dictionary extension, switch off **Built-in dictionary**. That mode puts the selectable text back in the page body so other extensions can read it.
+
+The background worker loads [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cc-cedict) on first lookup. It loads [CC-Canto and Cantonese readings](https://cantonese.org/download.html) only when requested. See [dictionary credits and licenses](wxt-extension/public/dictionary/NOTICE.txt).
 
 ## Technical Highlights
 
@@ -388,6 +392,7 @@ Before handing off a significant change, run:
 ```bash
 cd wxt-extension
 npm run compile
+node --test tests/dictionary.test.js
 npm run build
 
 cd ../website/zhonglens
@@ -400,7 +405,7 @@ Recommended manual checks:
 - Capture a full page with local OCR.
 - Upgrade with cloud processing previously enabled and the old quota exhausted. Verify that scans work offline and saved preferences survive.
 - Select a crop region and confirm coordinates remain aligned.
-- Hover or select recognized text with a pop-up dictionary installed.
+- Hover over recognized text with Cantonese on and off. Disable the built-in dictionary and check selection with an external dictionary.
 - Change OCR and caption settings and reload the extension.
 - Complete the `/try` onboarding flow.
 - Test the website at desktop and mobile widths.
