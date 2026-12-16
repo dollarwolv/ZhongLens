@@ -165,7 +165,13 @@ function App() {
     "ctrl",
     "o",
   ]);
+  const showShiftTip =
+    settings.hasCompletedOnboarding === false &&
+    settings.dictionaryEnabled !== false &&
+    settings.shiftHoverEnabled !== false &&
+    !OCROverlayOpen;
   const showCaptureTabArrow =
+    !showShiftTip &&
     settings.hasCompletedOnboarding === false &&
     !hasPressedCaptureTabButton &&
     !OCROverlayOpen;
@@ -224,6 +230,21 @@ function App() {
 
         <h1 className="text-2xl">ZhongLens v0.3.1</h1>
       </div>
+      {showShiftTip && (
+        <p className="text-center text-sm leading-5">
+          Hold{" "}
+          <kbd className="bg-muted rounded border px-1.5 py-0.5 font-semibold">
+            Shift
+          </kbd>{" "}
+          and hover over a Chinese word on the page to look it up.{" "}
+          <Link
+            to="/settings"
+            className="text-muted-foreground text-xs underline"
+          >
+            Turn off in Settings
+          </Link>
+        </p>
+      )}
       <div
         className={`relative mx-auto ${showCaptureTabArrow ? "mt-5" : ""} flex flex-col items-center justify-center`}
       >

@@ -112,13 +112,12 @@ function App() {
                   setDictionaryOption("shiftHoverEnabled", value)
                 }
               />
-              <FieldLabel htmlFor="shift-hover">
-                Shift + hover (experimental)
-              </FieldLabel>
+              <FieldLabel htmlFor="shift-hover">Shift + hover</FieldLabel>
             </div>
             <FieldDescription>
-              Point at a word and hold Shift briefly. Move across nearby words
-              to look them up. Release Shift to close.
+              Hold Shift and hover over a word to look it up. Release Shift to
+              close. Turn this off to use only your scan shortcut or Capture
+              Tab.
             </FieldDescription>
           </Field>
           <Field>
