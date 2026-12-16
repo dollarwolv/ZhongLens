@@ -4,49 +4,56 @@ import Dictionary from "./Dictionary";
 import { renderTextLayer } from "./lightDomTextLayer";
 import { pointerCrop } from "./shiftHover";
 
-function ScanSparkles({ cursor }) {
-  // Leave the center clear so the word under the cursor stays readable.
-  const stars = [
-    [10, 15, 13, "#6ee7b7"],
-    [32, 4, 9, "white"],
-    [52, 18, 14, "#fff5a8"],
-    [53, 43, 9, "#6ee7b7"],
-    [27, 51, 12, "white"],
-    [5, 37, 8, "#fff5a8"],
-  ];
+// Stagger two loose rows of light above and below the text. Keep the
+// center clear because the indicator stays visible during screen capture.
+const lights = [
+  [-31, -17, 2, "#98eaff"],
+  [-20, -23, 3, "#e1fbff"],
+  [-7, -19, 2, "#adffed"],
+  [10, -22, 3, "#cbccff"],
+  [24, -16, 2, "#ffffff"],
+  [33, -20, 2, "#97dfff"],
+  [-27, 21, 2, "#c8bcff"],
+  [-13, 17, 3, "#ffffff"],
+  [1, 23, 2, "#94e7ff"],
+  [19, 20, 3, "#befff4"],
+  [30, 15, 2, "#d4caff"],
+];
+
+function ScanLights({ cursor }) {
   return (
-    <svg
-      aria-label="Scanning nearby text"
+    <div
       role="img"
-      width="60"
-      height="60"
-      viewBox="0 0 60 60"
+      aria-label="Scanning nearby text"
       style={{
         position: "fixed",
-        left: cursor.x - 30,
-        top: cursor.y - 30,
+        left: cursor.x,
+        top: cursor.y,
         pointerEvents: "none",
-        filter: "drop-shadow(0 1px 2px #000b)",
       }}
     >
-      {stars.map(([x, y, size, color], i) => (
-        <g key={i} transform={`translate(${x} ${y}) scale(${size / 16})`}>
-          <path
-            className="zl-twinkle"
-            fill={color}
-            style={{ animationDelay: `-${i * 0.15}s` }}
-            d="M0 -8 Q1 -1 8 0 Q1 1 0 8 Q-1 1 -8 0 Q-1 -1 0 -8Z"
-          />
-        </g>
+      {lights.map(([x, y, size, color], i) => (
+        <span
+          key={i}
+          className="zl-scan-light"
+          style={{
+            left: x,
+            top: y,
+            width: size,
+            height: size,
+            color,
+            // Offset the lower row so the two sweeps overlap.
+            animationDelay: `${(x - 34) * 8 - (y > 0 ? 410 : 0)}ms`,
+          }}
+        />
       ))}
-    </svg>
+    </div>
   );
 }
 
 export default function QuickLookup({ point, preview = false }) {
   const layer = useRef(null);
   const [cursor, setCursor] = useState(point);
-  const [captured, setCaptured] = useState(false);
   const [settings, setSettings] = useState(null);
   const [message, setMessage] = useState("");
 
@@ -63,14 +70,6 @@ export default function QuickLookup({ point, preview = false }) {
 
   useEffect(() => {
     if (preview) return;
-    // Match notifications to this hold, even after a rapid release and retry.
-    const quickScanId = crypto.randomUUID();
-    function onCaptured(event) {
-      if (event.type === "QUICK_SCAN_CAPTURED" && event.id === quickScanId) {
-        setCaptured(true);
-      }
-    }
-    chrome.runtime.onMessage.addListener(onCaptured);
     let closed = false;
     const cssW = Math.round(window.visualViewport?.width ?? window.innerWidth);
     const cssH = Math.round(
@@ -82,7 +81,6 @@ export default function QuickLookup({ point, preview = false }) {
       const response = await sendMessage(
         "CAPTURE_TAB",
         {
-          quickScanId,
           cssW,
           cssH,
           cropOverride: pointerCrop(point, cssW, cssH),
@@ -115,29 +113,20 @@ export default function QuickLookup({ point, preview = false }) {
       setSettings(preferences);
     }
 
-    // Give Chrome a clean frame without sparkles before taking the screenshot.
-    async function captureAfterPaint() {
-      await new Promise((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(resolve)),
-      );
-      if (!closed) await scan();
-    }
-
-    captureAfterPaint().catch((error) => {
+    scan().catch((error) => {
       if (closed) return;
       console.warn("Quick lookup failed", error);
       setMessage("Couldn’t scan. Release Shift and try again.");
     });
     return () => {
       closed = true;
-      chrome.runtime.onMessage.removeListener(onCaptured);
     };
   }, [point, preview]);
 
   return (
     <div className="pointer-events-none fixed inset-0">
       <div ref={layer} className="absolute inset-0" />
-      {loading && (preview || captured) && <ScanSparkles cursor={cursor} />}
+      {loading && <ScanLights cursor={cursor} />}
       {settings && (
         <Dictionary
           layer={layer}

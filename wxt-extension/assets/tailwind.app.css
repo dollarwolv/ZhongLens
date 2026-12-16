@@ -185,16 +185,22 @@
   }
 }
 
-/* Each star pulses around its own center while Shift-hover processes a scan. */
-@keyframes zl-twinkle {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.45; transform: scale(0.52); }
+.zl-scan-light {
+  position: absolute;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 2px 1px currentColor, 0 0 6px 1px currentColor, 0 1px 3px #17234488;
+  opacity: 0.75;
+}
+
+@keyframes zl-light-sweep {
+  0%, 100% { opacity: 0.16; transform: translateX(-3px) scale(0.7); }
+  24% { opacity: 1; transform: translateX(0) scale(1.15); }
+  58% { opacity: 0.25; transform: translateX(3px) scale(0.8); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .zl-twinkle {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: zl-twinkle 0.9s ease-in-out infinite;
+  .zl-scan-light {
+    animation: zl-light-sweep 820ms ease-in-out infinite;
   }
 }

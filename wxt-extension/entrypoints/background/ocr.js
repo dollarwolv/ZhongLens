@@ -113,7 +113,7 @@ async function ensureOffscreen() {
 }
 
 export function initOcrHandlers() {
-  onMessage("CAPTURE_TAB", async ({ data, sender }) => {
+  onMessage("CAPTURE_TAB", async ({ data }) => {
     // Tutorial scans use a one-shot crop and should not leave crop mode enabled.
     const shouldDisableCropAfterCapture = Boolean(
       data?.disableCropAfterCapture,
@@ -122,17 +122,6 @@ export function initOcrHandlers() {
     try {
       // take screenshot, data gets stored in dataURL
       const dataUrl = await chrome.tabs.captureVisibleTab();
-      // Start the cursor animation only after the screenshot is safe from it.
-      if (data.quickScanId && sender?.tabId != null) {
-        void chrome.tabs
-          .sendMessage(sender.tabId, {
-            type: "QUICK_SCAN_CAPTURED",
-            id: data.quickScanId,
-          })
-          .catch(() => {
-            // The user may already have released Shift or left the tab.
-          });
-      }
 
       // get settings
       const { crop, cropXStart, cropYStart, cropXEnd, cropYEnd } =
