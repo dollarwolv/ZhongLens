@@ -1,5 +1,7 @@
 import ReactDOM from "react-dom/client";
 import Overlay from "./Overlay";
+import QuickLookup from "./QuickLookup";
+import { registerShiftHover } from "./shiftHover";
 import "~/assets/tailwind.app.css";
 import { registerOverlayShortcuts } from "../../lib/shortcuts";
 import { captureEvent } from "@/lib/posthog";
@@ -78,6 +80,7 @@ export default defineContentScript({
   matches: ["<all_urls>"],
   cssInjectionMode: "ui",
   async main(ctx) {
+    let quickPoint = null;
     const ui = await createShadowRootUi(ctx, {
       name: "zhonglens-ocr-overlay",
       position: "inline",
@@ -123,15 +126,16 @@ export default defineContentScript({
 
         const root = ReactDOM.createRoot(app);
         root.render(
-          <Overlay
-            onClose={() => {
-              ui.remove();
-            }}
-          />,
+          quickPoint ? (
+            <QuickLookup point={quickPoint} />
+          ) : (
+            <Overlay onClose={() => ui.remove()} />
+          ),
         );
         return root;
       },
       onRemove: (root) => {
+        quickPoint = null;
         root?.unmount();
         removeOcrPopover();
       },
@@ -143,6 +147,18 @@ export default defineContentScript({
       if (!popover?.isConnected) return;
       if (popover.matches(":popover-open")) popover.hidePopover();
       popover.showPopover();
+    });
+
+    await registerShiftHover(ctx, {
+      busy: () => ui.mounted,
+      open: (point) => {
+        quickPoint = point;
+        ui.mount();
+      },
+      close: () => {
+        // Shift release must never close a regular Ctrl+O scan.
+        if (quickPoint) ui.remove();
+      },
     });
 
     await registerOverlayShortcuts({

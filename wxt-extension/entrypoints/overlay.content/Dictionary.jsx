@@ -74,7 +74,7 @@ function Entry({ entry }) {
   );
 }
 
-export default function Dictionary({ layer, cantonese }) {
+export default function Dictionary({ layer, cantonese, initialPoint }) {
   const [popup, setPopup] = useState(null);
   const card = useRef(null);
   const hideTimer = useRef();
@@ -149,13 +149,21 @@ export default function Dictionary({ layer, cantonese }) {
     container.addEventListener("mouseover", hover);
     container.addEventListener("mouseout", leave);
     window.addEventListener("resize", clear);
+    // OCR may finish while the mouse is still. Look up the character already
+    // under the pointer without requiring another mouse movement.
+    if (initialPoint) {
+      const root = container.getRootNode();
+      const target = root.elementFromPoint(initialPoint.x, initialPoint.y);
+      if (target?.matches(":hover") && container.contains(target))
+        hover({ target });
+    }
     return () => {
       clear();
       container.removeEventListener("mouseover", hover);
       container.removeEventListener("mouseout", leave);
       window.removeEventListener("resize", clear);
     };
-  }, [layer, cantonese]);
+  }, [layer, cantonese, initialPoint]);
 
   useLayoutEffect(() => {
     if (!popup) return;
