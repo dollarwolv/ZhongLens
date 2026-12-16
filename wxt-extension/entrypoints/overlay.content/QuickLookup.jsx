@@ -1,3 +1,4 @@
+import { captureEvent } from "@/lib/posthog";
 import { useEffect, useRef, useState } from "react";
 import { sendMessage } from "webext-bridge/content-script";
 import Dictionary from "./Dictionary";
@@ -78,6 +79,26 @@ export default function QuickLookup({ point, preview = false }) {
   useEffect(() => {
     if (preview) return;
     let closed = false;
+    let finished = false;
+    const startedAt = performance.now();
+    const properties = {
+      trigger: "shift_hover",
+      processing_mode: "local_ocr",
+      crop_enabled: true,
+    };
+    void captureEvent("ocr_requested", properties);
+
+    // Releasing Shift after a result should not count as a cancellation.
+    function finish(event, details = {}) {
+      if (finished) return;
+      finished = true;
+      void captureEvent(event, {
+        ...properties,
+        ...details,
+        duration_ms: Math.round(performance.now() - startedAt),
+      });
+    }
+
     const cssW = Math.round(window.visualViewport?.width ?? window.innerWidth);
     const cssH = Math.round(
       window.visualViewport?.height ?? window.innerHeight,
@@ -96,7 +117,9 @@ export default function QuickLookup({ point, preview = false }) {
       );
       if (closed) return;
       if (!response.ok) throw new Error(response.error);
+      void captureEvent("ocr_started", properties);
       if (!response.result.length) {
+        finish("ocr_failed", { error_code: "no_text_found" });
         setMessage("No text nearby. Release Shift and try again.");
         return;
       }
@@ -117,16 +140,19 @@ export default function QuickLookup({ point, preview = false }) {
         textColor: preferences.captionTextColor,
         bgEnabled: preferences.captionBgEnabled ?? true,
       });
+      finish("ocr_completed", { text_blocks_count: response.result.length });
       setSettings(preferences);
     }
 
     scan().catch((error) => {
       if (closed) return;
+      finish("ocr_failed", { error_code: "local_ocr_failed" });
       console.warn("Quick lookup failed", error);
       setMessage("Couldn’t scan. Release Shift and try again.");
     });
     return () => {
       closed = true;
+      finish("ocr_cancelled");
     };
   }, [point, preview]);
 
