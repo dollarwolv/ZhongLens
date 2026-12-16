@@ -255,9 +255,9 @@ async function ensureOffscreen() {
   }
 
   await chrome.offscreen.createDocument({
-    url: chrome.runtime.getURL("/tesseract.html"),
+    url: chrome.runtime.getURL("/local-ocr.html"),
     reasons: ["WORKERS"],
-    justification: "Run Tesseract.js locally (needs Worker + WASM).",
+    justification: "Run PaddleOCR locally using WebAssembly.",
   });
 }
 
@@ -417,7 +417,6 @@ export function initOcrHandlers() {
 
         // if server processing is DISABLED (local processing):
       } else {
-        // ensure that tesseract worker is active
         await ensureOffscreen();
 
         // get processed
@@ -427,8 +426,7 @@ export function initOcrHandlers() {
             downscaleFurther: false,
             convertToGrayscale: false,
             crop: effectiveCropEnabled,
-            applyThresh: true,
-            thresh: 128,
+            applyThresh: false, // Keep the original colors for PaddleOCR.
             startX: effectiveCropEnabled ? effectiveCropXStart : 0,
             startY: effectiveCropEnabled ? effectiveCropYStart : 0,
             endX: effectiveCropEnabled ? effectiveCropXEnd : data.cssW,
@@ -446,15 +444,10 @@ export function initOcrHandlers() {
         });
 
         if (!res?.ok) throw new Error(res?.error || "Local OCR failed");
-        if (res.result.blocks.length === 0)
-          throw new Error("No text found in the image. Please try again.");
-
-        const result = res.result.blocks[0].paragraphs[0].lines;
-
         return {
           ok: true,
           mode: "local_ocr",
-          result,
+          result: res.result,
           scalingFactor,
           crop: effectiveCropEnabled,
           startX: effectiveCropEnabled ? effectiveCropXStart : 0,

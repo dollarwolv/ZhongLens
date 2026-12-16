@@ -230,26 +230,7 @@ export default ({ onClose }) => {
         return [text, resultData.rec_polys[index]];
       });
     } else if (mode === "local_ocr") {
-      data = resultData
-        .filter((item) => item.confidence > 50)
-        .map((item) => {
-          const bbox = item.bbox;
-          const fullBoundingBox = [
-            [bbox.x0, bbox.y0],
-            [bbox.x1, bbox.y0],
-            [bbox.x1, bbox.y1],
-            [bbox.x0, bbox.y1],
-          ];
-          let filteredText = "";
-          for (const word of item.words) {
-            if (word.confidence > 60) {
-              filteredText += word.text;
-            } else {
-              filteredText += " ";
-            }
-          }
-          return [filteredText, fullBoundingBox];
-        });
+      data = resultData;
     }
 
     // This event means OCR work actually started and returned a response.

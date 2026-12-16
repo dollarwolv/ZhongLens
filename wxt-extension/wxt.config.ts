@@ -1,3 +1,4 @@
+import { extensionOpenCV } from "./scripts/extension-opencv";
 import { defineConfig } from "wxt";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
@@ -15,19 +16,16 @@ export default defineConfig({
       extension_pages:
         "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'",
     },
-    web_accessible_resources: [
-      {
-        resources: ["tesseract/worker.min.js", "tesseract/core/*"],
-        matches: ["<all_urls>"],
-      },
-    ],
   },
   vite: () => ({
     plugins: [tailwindcss()],
     resolve: {
-      alias: {
-        "@": path.resolve(__dirname, "./"), // or "./src" if using src directory
-      },
+      alias: [
+        { find: "@techstark/opencv-js", replacement: extensionOpenCV() },
+        { find: "@", replacement: path.resolve(__dirname, "./") },
+        // Only bundle the CPU runtime. The default also includes WebGPU.
+        { find: /^onnxruntime-web$/, replacement: "onnxruntime-web/wasm" },
+      ],
     },
   }),
 });
