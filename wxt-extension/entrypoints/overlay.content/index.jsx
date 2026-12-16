@@ -137,6 +137,14 @@ export default defineContentScript({
       },
     });
 
+    // Fullscreen players can move above a previously opened popover.
+    ctx.addEventListener(document, "fullscreenchange", () => {
+      const popover = document.getElementById(OCR_POPOVER_ID);
+      if (!popover?.isConnected) return;
+      if (popover.matches(":popover-open")) popover.hidePopover();
+      popover.showPopover();
+    });
+
     await registerOverlayShortcuts({
       openSettingKey: "openOCRShortcut",
       closeSettingKey: "closeOCRShortcut",

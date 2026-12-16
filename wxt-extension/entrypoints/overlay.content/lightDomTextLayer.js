@@ -6,20 +6,6 @@ const DEFAULT_CAPTION_TEXT_COLOR = "#f8fafc";
 export const OCR_TEXT_HOVER_EVENT = "zhonglens:ocr-text-hover";
 export const OCR_TEXT_HOVER_END_EVENT = "zhonglens:ocr-text-hover-end";
 
-// Reads the user's OCR caption settings, falling back to the defaults used by
-// the extension when a setting has not been saved yet.
-async function getCaptionSettings() {
-  const settings = await chrome.storage.sync.get([
-    "captionTextColor",
-    "captionBgEnabled",
-  ]);
-
-  return {
-    textColor: settings.captionTextColor ?? DEFAULT_CAPTION_TEXT_COLOR,
-    bgEnabled: settings.captionBgEnabled ?? true,
-  };
-}
-
 // Returns the existing light DOM text layer, or creates it the first time OCR
 // text needs to be shown on the page.
 function getOrCreateTextLayer() {
@@ -200,18 +186,19 @@ function fitTextToOcrBox(span, text, boxWidth, boxHeight) {
   span.style.letterSpacing = `${letterSpacing}px`;
 }
 
-// Renders OCR text spans in the regular page DOM. Old spans are cleared first
-// so reopening or rescanning cannot duplicate text blocks.
-export async function renderLightDomTextLayer({
+// A built-in lookup can stay in the top-layer overlay. External dictionary
+// extensions need the original unsplit text inside the page body.
+export function renderTextLayer({
   data,
   scalingFactor,
   crop,
   startX,
   startY,
+  dictionaryLayer,
+  textColor,
+  bgEnabled,
 }) {
-  const layer = getOrCreateTextLayer();
-  const { textColor, bgEnabled } = await getCaptionSettings();
-
+  const layer = dictionaryLayer ?? getOrCreateTextLayer();
   layer.replaceChildren();
 
   for (const entry of data) {
@@ -225,6 +212,16 @@ export async function renderLightDomTextLayer({
     });
     const span = createTextSpan({ text, layout, textColor, bgEnabled });
 
+    if (dictionaryLayer) {
+      // Give each character a hover target, including in rotated and vertical text.
+      span.replaceChildren();
+      for (const character of text) {
+        const letter = document.createElement("span");
+        letter.dataset.character = "";
+        letter.textContent = character;
+        span.append(letter);
+      }
+    }
     layer.append(span);
     fitTextToOcrBox(span, text, layout.boxWidth, layout.boxHeight);
   }

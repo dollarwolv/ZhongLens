@@ -10,8 +10,9 @@ import {
   OCR_TEXT_HOVER_END_EVENT,
   OCR_TEXT_HOVER_EVENT,
   removeLightDomTextLayer,
-  renderLightDomTextLayer,
+  renderTextLayer,
 } from "./lightDomTextLayer";
+import Dictionary from "./Dictionary";
 import OverlayToolbar from "./OverlayToolbar";
 
 const OVERLAY_CHROME_REVEAL_DELAY_MS = 50;
@@ -392,20 +393,38 @@ export default ({ onClose }) => {
     };
   }, []);
 
-  useEffect(() => {
-    if (error || data.length === 0) {
-      removeLightDomTextLayer();
-      return;
-    }
+  const dictionaryLayer = useRef(null);
+  const builtIn = settings.dictionaryEnabled ?? true;
+  const showText = !loading && !error && data.length > 0;
 
-    void renderLightDomTextLayer({
+  useEffect(() => {
+    if (!showText) return;
+    const container = dictionaryLayer.current;
+    renderTextLayer({
       data,
       scalingFactor,
       crop,
       startX,
       startY,
+      dictionaryLayer: container,
+      textColor: settings.captionTextColor,
+      bgEnabled: settings.captionBgEnabled ?? true,
     });
-  }, [data, scalingFactor, crop, startX, startY, error]);
+    return () => {
+      if (container) container.replaceChildren();
+      else removeLightDomTextLayer();
+    };
+  }, [
+    showText,
+    builtIn,
+    data,
+    scalingFactor,
+    crop,
+    startX,
+    startY,
+    settings.captionTextColor,
+    settings.captionBgEnabled,
+  ]);
 
   const selectedCropBox = (() => {
     const xStart = Number(settings.cropXStart);
@@ -440,6 +459,18 @@ export default ({ onClose }) => {
       className="font-noto pointer-events-none fixed top-0 left-0 h-screen w-screen"
       style={{ zIndex: 2147483647, fontSize: "16px" }}
     >
+      {showText && builtIn && (
+        <>
+          <div
+            ref={dictionaryLayer}
+            className="pointer-events-none absolute inset-0"
+          />
+          <Dictionary
+            layer={dictionaryLayer}
+            cantonese={settings.cantoneseEnabled ?? false}
+          />
+        </>
+      )}
       {showOverlayChrome && (
         <button
           type="button"
