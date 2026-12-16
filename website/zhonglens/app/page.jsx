@@ -39,12 +39,11 @@ export default function Home() {
         </h1>
 
         <p className="mx-auto mb-10 max-w-3xl text-xl font-normal leading-relaxed opacity-70 md:text-2xl">
-          With ZhongLens installed, press{" "}
+          With ZhongLens installed, hold{" "}
           <kbd className="whitespace-nowrap rounded-md border border-black/20 bg-white px-2 py-1 font-sans text-[0.85em] font-semibold shadow-sm">
-            Ctrl + O
+            Shift
           </kbd>{" "}
-          to scan the current tab. Hover over Chinese text in images, videos
-          and PDFs to see what it means.
+          and hover over a Chinese word in a video, image or PDF to see its meaning.
         </p>
 
         <div className="mb-20 flex flex-col items-center justify-center gap-6 sm:flex-row">
@@ -78,28 +77,28 @@ export default function Home() {
         <div className="grid gap-12 md:grid-cols-3">
           <div className="space-y-4">
             <Keyboard className="h-12 w-12" />
-            <h3 className="text-xl font-bold">1. Press a Shortcut</h3>
+            <h3 className="text-xl font-bold">1. Hold Shift and hover</h3>
             <p className="leading-relaxed opacity-60">
-              Press Ctrl + O to scan, even on a Mac. You can also open
-              ZhongLens from the toolbar and click Capture Tab.
+              Point at the first character of a word and hold Shift briefly.
+              ZhongLens reads the text around your cursor.
             </p>
           </div>
 
           <div className="space-y-4">
             <Brain className="h-12 w-12" />
-            <h3 className="text-xl font-bold">2. AI Scans Page</h3>
+            <h3 className="text-xl font-bold">2. Explore nearby words</h3>
             <p className="leading-relaxed opacity-60">
-              Our lightweight vision model instantly identifies all Chinese
-              characters in view.
+              Keep holding Shift and move along the line to see pronunciations
+              and definitions. Release Shift to close.
             </p>
           </div>
 
           <div className="space-y-4">
             <SquareMousePointer className="h-12 w-12" />
-            <h3 className="text-xl font-bold">3. Text is Selectable</h3>
+            <h3 className="text-xl font-bold">3. Scan a full page</h3>
             <p className="leading-relaxed opacity-60">
-              An overlay is drawn on the screen, allowing for selection and
-              lookup.
+              Prefer a shortcut? Press Ctrl + O or click Capture Tab. You can
+              turn off Shift + hover in ZhongLens Settings → Dictionary.
             </p>
           </div>
         </div>
