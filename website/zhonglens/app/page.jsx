@@ -39,8 +39,12 @@ export default function Home() {
         </h1>
 
         <p className="mx-auto mb-10 max-w-3xl text-xl font-normal leading-relaxed opacity-70 md:text-2xl">
-          An AI-powered Chrome extension that scans images, videos, and PDFs to
-          make unselectable Chinese characters interactive.
+          With ZhongLens installed, press{" "}
+          <kbd className="whitespace-nowrap rounded-md border border-black/20 bg-white px-2 py-1 font-sans text-[0.85em] font-semibold shadow-sm">
+            Ctrl + O
+          </kbd>{" "}
+          to scan the current tab. Hover over Chinese text in images, videos
+          and PDFs to see what it means.
         </p>
 
         <div className="mb-20 flex flex-col items-center justify-center gap-6 sm:flex-row">
@@ -76,8 +80,8 @@ export default function Home() {
             <Keyboard className="h-12 w-12" />
             <h3 className="text-xl font-bold">1. Press a Shortcut</h3>
             <p className="leading-relaxed opacity-60">
-              Trigger the lens with a simple key combination while browsing any
-              page.
+              Press Ctrl + O to scan, even on a Mac. You can also open
+              ZhongLens from the toolbar and click Capture Tab.
             </p>
           </div>
 

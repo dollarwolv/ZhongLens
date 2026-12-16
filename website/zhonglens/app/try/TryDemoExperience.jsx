@@ -14,11 +14,11 @@ export default function TryDemoExperience() {
   const activeStep = textHovered ? -1 : scanCompleted ? 2 : popupOpened ? 1 : 0;
   const steps = [
     {
-      text: "Open ZhongLens",
+      text: "Ctrl + O or toolbar",
       complete: popupOpened || captureClicked || scanCompleted || textHovered,
     },
     {
-      text: "Capture Tab",
+      text: "Scan",
       complete: captureClicked || scanCompleted || textHovered,
     },
     {
@@ -68,8 +68,8 @@ export default function TryDemoExperience() {
             Welcome to ZhongLens!
           </h1>
           <p className="mx-auto mt-5 max-w-lg text-lg leading-8 text-[#665f55]">
-            ZhongLens turns Chinese text in images and videos into hoverable
-            text, so you can hover over a word to see its meaning.
+            On the next screen, press <strong>Ctrl + O</strong> to scan.
+            Then hover over a Chinese word to see its meaning.
           </p>
           <button
             type="button"
@@ -124,7 +124,18 @@ function getInstruction({ popupOpened, scanCompleted, textHovered }) {
   if (textHovered) return "Done. You are ready to use ZhongLens.";
   if (scanCompleted) return "Step 3: Hover the Chinese subtitle.";
   if (popupOpened) return "Step 2: Click Capture Tab in the popup.";
-  return "Step 1: Open ZhongLens from the Chrome toolbar.";
+  return (
+    <>
+      Press{" "}
+      <kbd className="whitespace-nowrap rounded-lg border border-[#d8cfc2] bg-white px-3 py-1 font-sans text-[0.9em] shadow-sm">
+        Ctrl + O
+      </kbd>{" "}
+      to scan
+      <span className="mt-3 block text-base font-normal text-[#665f55]">
+        Or open ZhongLens in the toolbar and click Capture Tab.
+      </span>
+    </>
+  );
 }
 
 function Stepper({ steps, activeStep }) {
@@ -181,7 +192,7 @@ function OpenExtensionHint() {
   return (
     <div className="pointer-events-none fixed top-0 right-22 z-50 hidden h-24 md:block">
       <div className="absolute top-10 right-16 w-[19ch] text-xl font-bold leading-tight text-[#8f4f36] drop-shadow-[0_2px_8px_rgba(61,47,34,0.18)]">
-        Open ZhongLens Here
+        Or open ZhongLens here
       </div>
       <svg
         className="h-20 w-24 overflow-visible text-[#8f4f36] drop-shadow-sm"
