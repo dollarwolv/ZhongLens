@@ -1,3 +1,4 @@
+import { browser } from "wxt/browser";
 // utils/shortcuts.js
 export function toShortcutSet(shortcut, fallback) {
   if (!shortcut) return new Set(fallback);
@@ -73,7 +74,7 @@ export async function registerOverlayShortcuts({
   let openShortcut = new Set(openFallback);
   let closeShortcut = new Set(closeFallback);
 
-  const settings = await chrome.storage.sync.get([
+  const settings = await browser.storage.sync.get([
     openSettingKey,
     closeSettingKey,
   ]);

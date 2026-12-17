@@ -1,3 +1,4 @@
+import { browser } from "wxt/browser";
 export const NO_TEXT_FOUND_ERROR = "No text found. Please try again.";
 
 export function getOcrFailureCode(errorMessage) {
@@ -9,7 +10,7 @@ export function getOcrFailureCode(errorMessage) {
 
 export async function getOcrAnalyticsProperties({ trigger, response } = {}) {
   // The tutorial can override the saved crop for a single scan.
-  const { crop } = await chrome.storage.sync.get("crop");
+  const { crop } = await browser.storage.sync.get("crop");
   const properties = {
     processing_mode: "local_ocr",
     crop_enabled: Boolean(response?.crop ?? crop),

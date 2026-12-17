@@ -1,3 +1,4 @@
+import { browser } from "wxt/browser";
 import { captureEvent } from "@/lib/posthog";
 import { useEffect, useRef, useState } from "react";
 import { sendMessage } from "webext-bridge/content-script";
@@ -123,7 +124,7 @@ export default function QuickLookup({ point, preview = false }) {
         setMessage("No text nearby. Release Shift and try again.");
         return;
       }
-      const preferences = await chrome.storage.sync.get([
+      const preferences = await browser.storage.sync.get([
         "cantoneseEnabled",
         "captionTextColor",
         "captionBgEnabled",

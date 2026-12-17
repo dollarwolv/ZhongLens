@@ -1,3 +1,4 @@
+import { browser } from "wxt/browser";
 import { onMessage } from "webext-bridge/background";
 // helpers
 async function dataUrlToBlob(dataUrl) {
@@ -121,11 +122,11 @@ export function initOcrHandlers() {
 
     try {
       // take screenshot, data gets stored in dataURL
-      const dataUrl = await chrome.tabs.captureVisibleTab();
+      const dataUrl = await browser.tabs.captureVisibleTab();
 
       // get settings
       const { crop, cropXStart, cropYStart, cropXEnd, cropYEnd } =
-        await chrome.storage.sync.get([
+        await browser.storage.sync.get([
           "crop",
           "cropXStart",
           "cropYStart",
@@ -189,7 +190,7 @@ export function initOcrHandlers() {
       if (shouldDisableCropAfterCapture) {
         // Reset only the crop-mode flag; stored crop dimensions remain available
         // for users who intentionally configured them later.
-        await chrome.storage.sync.set({ crop: false });
+        await browser.storage.sync.set({ crop: false });
       }
     }
   });

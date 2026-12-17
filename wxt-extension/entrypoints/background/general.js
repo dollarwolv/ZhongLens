@@ -1,3 +1,4 @@
+import { browser } from "wxt/browser";
 import { captureEvent } from "../../lib/posthog";
 
 const DEFAULT_CAPTION_TEXT_COLOR = "#f8fafc";
@@ -54,10 +55,10 @@ export function initGeneralHandlers() {
       hasCompletedOnboarding: false,
     };
 
-    await chrome.storage.sync.set(defaultSettings);
+    await browser.storage.sync.set(defaultSettings);
 
     // Open the website tutorial.
-    await chrome.tabs.create({
+    await browser.tabs.create({
       url: `${WEBSITE_URL}/try?source=install`,
     });
 

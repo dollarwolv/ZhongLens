@@ -1,3 +1,4 @@
+import { browser } from "wxt/browser";
 import { Crop, Settings, CircleHelp, ArrowDown, X } from "lucide-react";
 import zhongLensIcon from "@/assets/icon_zi_full.png";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,7 @@ function App() {
   async function getOverlayState(overlayType) {
     // crop overlay
     try {
-      const [tab] = await chrome.tabs.query({
+      const [tab] = await browser.tabs.query({
         active: true,
         currentWindow: true,
       });
@@ -37,7 +38,7 @@ function App() {
         throw new Error("No active tab found.");
       }
 
-      const res = await chrome.tabs.sendMessage(tab.id, {
+      const res = await browser.tabs.sendMessage(tab.id, {
         type: `GET_${overlayType}_OVERLAY_STATE`,
       });
 
@@ -57,7 +58,7 @@ function App() {
 
   async function controlOverlay(overlayType) {
     try {
-      const [tab] = await chrome.tabs.query({
+      const [tab] = await browser.tabs.query({
         active: true,
         currentWindow: true,
       });
@@ -66,7 +67,7 @@ function App() {
         throw new Error("No active tab found.");
       }
 
-      const res = await chrome.tabs.sendMessage(tab.id, {
+      const res = await browser.tabs.sendMessage(tab.id, {
         type: `TOGGLE_${overlayType}_OVERLAY`,
       });
 
@@ -110,14 +111,14 @@ function App() {
 
   async function notifyTryPagePopupOpened() {
     try {
-      const [tab] = await chrome.tabs.query({
+      const [tab] = await browser.tabs.query({
         active: true,
         currentWindow: true,
       });
 
       if (!tab?.id) return;
 
-      await chrome.tabs.sendMessage(tab.id, {
+      await browser.tabs.sendMessage(tab.id, {
         type: "ZHONGLENS_TRY_POPUP_OPENED",
       });
     } catch {
@@ -127,7 +128,7 @@ function App() {
 
   useEffect(() => {
     (async () => {
-      const settingsFromStorage = await chrome.storage.sync.get(null);
+      const settingsFromStorage = await browser.storage.sync.get(null);
       setSettings(settingsFromStorage);
       setSettingsLoaded(true);
       void capturePopupOpened(settingsFromStorage);
@@ -182,7 +183,7 @@ function App() {
       hasPressedCaptureTabButton: true,
     }));
 
-    chrome.storage.sync
+    browser.storage.sync
       .set({ hasPressedCaptureTabButton: true })
       .catch((err) => {
         console.warn("Failed to persist Capture Tab onboarding state:", err);

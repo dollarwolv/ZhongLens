@@ -1,3 +1,4 @@
+import { browser } from "wxt/browser";
 import { captureEvent } from "@/lib/posthog";
 
 const TRY_PAGE_HOSTS = new Set([
@@ -34,7 +35,7 @@ export function postTryPageEvent(payload) {
 export function registerTutorial(ctx) {
   if (!isTryPage()) return;
   async function reportState() {
-    const settings = await chrome.storage.sync.get([
+    const settings = await browser.storage.sync.get([
       "shiftHoverEnabled",
       "dictionaryEnabled",
     ]);
@@ -82,7 +83,7 @@ export function completeTutorial(quickLookup = false) {
     return;
   completed = true;
   postTryPageEvent({ type: "ZHONGLENS_OCR_TEXT_HOVERED", quickLookup });
-  chrome.storage.sync.set({ hasCompletedOnboarding: true }).catch(() => {
+  browser.storage.sync.set({ hasCompletedOnboarding: true }).catch(() => {
     completed = false;
   });
   void captureEvent("onboarding_completed", { source: "try_page" });

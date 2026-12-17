@@ -1,3 +1,4 @@
+import { browser } from "wxt/browser";
 import { isTryPage, postTryPageEvent, completeTutorial } from "./tutorial";
 import { useState, useEffect, useRef } from "react";
 import { sendMessage } from "webext-bridge/content-script";
@@ -94,7 +95,7 @@ export default ({ onClose }) => {
   const pendingToolbarAutoHiddenRef = useRef(null);
 
   async function getSettings() {
-    const response = await chrome.storage.sync.get(null);
+    const response = await browser.storage.sync.get(null);
     setSettings(response);
   }
 
@@ -202,7 +203,7 @@ export default ({ onClose }) => {
       ...currentSettings,
       ...updates,
     }));
-    await chrome.storage.sync.set(updates);
+    await browser.storage.sync.set(updates);
   }
 
   async function toggleCropMode() {

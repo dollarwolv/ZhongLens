@@ -1,3 +1,4 @@
+import { browser } from "wxt/browser";
 // Keep the scan inside the viewport, including near the edge of a video.
 export function pointerCrop(point, width, height) {
   const x = point.x - (window.visualViewport?.offsetLeft ?? 0);
@@ -45,7 +46,7 @@ function canScan(point) {
 
 export async function registerShiftHover(ctx, { busy, preview, open, close }) {
   const keys = ["shiftHoverEnabled", "dictionaryEnabled"];
-  const settings = await chrome.storage.sync.get(keys);
+  const settings = await browser.storage.sync.get(keys);
   let pointer;
   let waiting = false;
   let sample;

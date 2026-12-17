@@ -1,3 +1,4 @@
+import { browser } from "wxt/browser";
 const POSTHOG_KEY = import.meta.env.VITE_PUBLIC_POSTHOG_KEY;
 const POSTHOG_HOST = import.meta.env.VITE_PUBLIC_POSTHOG_HOST;
 
@@ -7,7 +8,7 @@ const EXTENSION_INSTALL_TYPE = import.meta.env.DEV ? "development" : "normal";
 const WEB_PAGE_PROTOCOLS = new Set(["http:", "https:"]);
 
 export async function getAnalyticsDistinctId() {
-  const storedIds = await chrome.storage.sync.get([
+  const storedIds = await browser.storage.sync.get([
     ANON_INSTALL_ID_STORAGE_KEY,
   ]);
   if (storedIds[ANON_INSTALL_ID_STORAGE_KEY]) {
@@ -16,7 +17,7 @@ export async function getAnalyticsDistinctId() {
 
   // Create the anonymous install ID on the first event.
   const anonInstallId = crypto.randomUUID();
-  await chrome.storage.sync.set({
+  await browser.storage.sync.set({
     [ANON_INSTALL_ID_STORAGE_KEY]: anonInstallId,
   });
   return anonInstallId;
@@ -38,7 +39,7 @@ async function getActiveTabOrigin() {
     if (!chrome.tabs?.query) return null;
     // Extension pages do not have the OCR page as their own location, so use
     // the active tab when Chrome exposes it and still reduce it to an origin.
-    const [activeTab] = await chrome.tabs.query({
+    const [activeTab] = await browser.tabs.query({
       active: true,
       currentWindow: true,
     });

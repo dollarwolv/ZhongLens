@@ -1,3 +1,4 @@
+import { browser } from "wxt/browser";
 import {
   Field,
   FieldGroup,
@@ -49,7 +50,7 @@ function App() {
   };
 
   async function loadSettings() {
-    const settingsFromStorage = await chrome.storage.sync.get(null);
+    const settingsFromStorage = await browser.storage.sync.get(null);
     setSettings(settingsFromStorage);
     setHydrated(true);
   }
