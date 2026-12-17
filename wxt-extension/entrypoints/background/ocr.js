@@ -34,8 +34,7 @@ function clamp(value, min, max) {
 }
 
 function normalizeCropRect(cropRect, cssW, cssH) {
-  // Crop overrides come from content scripts, so validate and clamp them before
-  // drawing into an OffscreenCanvas.
+  // A saved region may extend beyond the viewport after a window resize.
   if (!cropRect) {
     return null;
   }
@@ -165,26 +164,21 @@ export function initOcrHandlers() {
       const dataUrl = await browser.tabs.captureVisibleTab();
 
       // get settings
-      const { crop, cropXStart, cropYStart, cropXEnd, cropYEnd } =
-        await browser.storage.sync.get([
-          "crop",
-          "cropXStart",
-          "cropYStart",
-          "cropXEnd",
-          "cropYEnd",
-        ]);
-      const cropOverride = normalizeCropRect(
-        data?.cropOverride,
-        data.cssW,
-        data.cssH,
-      );
-      // Prefer the one-shot tutorial crop, otherwise fall back to stored user
-      // crop settings.
-      const effectiveCropEnabled = Boolean(cropOverride || crop);
-      const effectiveCropXStart = cropOverride?.cropXStart ?? cropXStart;
-      const effectiveCropYStart = cropOverride?.cropYStart ?? cropYStart;
-      const effectiveCropXEnd = cropOverride?.cropXEnd ?? cropXEnd;
-      const effectiveCropYEnd = cropOverride?.cropYEnd ?? cropYEnd;
+      const settings = await browser.storage.sync.get([
+        "crop",
+        "cropXStart",
+        "cropYStart",
+        "cropXEnd",
+        "cropYEnd",
+      ]);
+      // Shift-hover and tutorial scans temporarily override the saved region.
+      let region = normalizeCropRect(data.cropOverride, data.cssW, data.cssH);
+      if (!region && settings.crop) {
+        region = normalizeCropRect(settings, data.cssW, data.cssH);
+        if (!region) {
+          throw new Error("Select a visible region using Edit crop, then try again.");
+        }
+      }
 
       if (!import.meta.env.FIREFOX) await ensureOffscreen();
 
@@ -193,11 +187,11 @@ export function initOcrHandlers() {
         data.cssW,
         data.cssH,
         {
-          crop: effectiveCropEnabled,
-          startX: effectiveCropEnabled ? effectiveCropXStart : 0,
-          startY: effectiveCropEnabled ? effectiveCropYStart : 0,
-          endX: effectiveCropEnabled ? effectiveCropXEnd : data.cssW,
-          endY: effectiveCropEnabled ? effectiveCropYEnd : data.cssH,
+          crop: Boolean(region),
+          startX: region?.cropXStart ?? 0,
+          startY: region?.cropYStart ?? 0,
+          endX: region?.cropXEnd ?? data.cssW,
+          endY: region?.cropYEnd ?? data.cssH,
         },
       );
 
@@ -207,9 +201,9 @@ export function initOcrHandlers() {
         mode: "local_ocr",
         result,
         scalingFactor: 1,
-        crop: effectiveCropEnabled,
-        startX: effectiveCropEnabled ? effectiveCropXStart : 0,
-        startY: effectiveCropEnabled ? effectiveCropYStart : 0,
+        crop: Boolean(region),
+        startX: region?.cropXStart ?? 0,
+        startY: region?.cropYStart ?? 0,
       };
     } catch (err) {
       console.error("CAPTURE_TAB failed:", err);

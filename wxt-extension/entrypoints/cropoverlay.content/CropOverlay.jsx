@@ -41,6 +41,8 @@ export default ({ onClose }) => {
 
   function enableCrop() {
     try {
+      // The default box has no saved coordinates until the first drag or resize.
+      saveArea();
       chrome.storage.sync.set({ crop: true });
       setCrop(true);
     } catch (error) {
@@ -105,7 +107,12 @@ export default ({ onClose }) => {
         </div>
       </Draggable>
       <Button
-        onClick={onClose}
+        disabled={!hydrated}
+        onClick={() => {
+          // Crop mode may already have been enabled from the popup.
+          saveArea();
+          onClose();
+        }}
         size={"lg"}
         className="bg-overlay-accent text-overlay-on-accent hover:bg-overlay-accent-strong pointer-events-auto absolute bottom-1/20 left-1/2 h-[44px] -translate-x-1/2 gap-[8px] rounded-[10px] px-[24px] py-[8px] text-[16px] font-semibold shadow-[0_32px_72px_rgba(16,185,129,0.26)]"
       >
