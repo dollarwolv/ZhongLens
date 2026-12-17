@@ -346,7 +346,7 @@ function App() {
               {Object.values(cropDims).some((value) => value === undefined)
                 ? "You haven't selected a region to crop to yet. Use the button below to select it."
                 : "Currently cropping to: " +
-                  `(${cropDims.cropXStart} | ${cropDims.cropYStart}), (${cropDims.cropYEnd} | ${cropDims.cropYEnd})`}
+                  `(${cropDims.cropXStart} | ${cropDims.cropYStart}), (${cropDims.cropXEnd} | ${cropDims.cropYEnd})`}
             </span>
             <Button
               size={"xs"}
