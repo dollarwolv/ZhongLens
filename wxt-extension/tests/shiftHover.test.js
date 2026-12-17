@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  pointerCrop,
-  registerShiftHover,
-} from "../entrypoints/overlay.content/shiftHover.js";
+// WXT chooses the browser API when the module loads. Set up the fake first.
+globalThis.chrome = {};
+const { pointerCrop, registerShiftHover } = await import(
+  "../entrypoints/overlay.content/shiftHover.js"
+);
 
 test("Crop stays within small screens and against the bottom right corner", () => {
   globalThis.window = {};
@@ -46,13 +47,11 @@ test("Shift needs a deliberate hold outside editors and scans only once", async 
     elementFromPoint: () => ({}),
     getElementById: () => null,
   };
-  globalThis.chrome = {
-    storage: {
-      sync: { get: async () => ({}) },
-      onChanged: {
-        addListener(fn) {
-          listeners.settings = fn;
-        },
+  globalThis.chrome.storage = {
+    sync: { get: async () => ({}) },
+    onChanged: {
+      addListener(fn) {
+        listeners.settings = fn;
       },
     },
   };
