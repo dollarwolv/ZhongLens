@@ -1,5 +1,5 @@
 import { browser } from "wxt/browser";
-import { captureEvent } from "../../lib/posthog";
+import { captureEvent } from "@/lib/posthog";
 
 const DEFAULT_CAPTION_TEXT_COLOR = "#f8fafc";
 const WEBSITE_URL = (
@@ -62,6 +62,7 @@ export function initGeneralHandlers() {
       url: `${WEBSITE_URL}/try?source=install`,
     });
 
-    void captureEvent("installed");
+    // Firefox users have not opted in when the extension is installed.
+    if (!import.meta.env.FIREFOX) void captureEvent("installed");
   });
 }

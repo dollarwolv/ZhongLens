@@ -16,7 +16,10 @@ export default defineConfig({
           browser_specific_settings: {
             gecko: {
               id: "zhonglens@zhonglens.dev",
-              data_collection_permissions: { required: ["none"] },
+              data_collection_permissions: {
+                required: ["none"],
+                optional: ["technicalAndInteraction"],
+              },
             },
           },
         }
@@ -30,10 +33,18 @@ export default defineConfig({
         "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'",
     },
   }),
-  vite: () => ({
+  vite: ({ browser }) => ({
     plugins: [tailwindcss()],
     resolve: {
       alias: [
+        // Keep Chrome's website-origin collection out of Firefox bundles.
+        {
+          find: "#posthog-client",
+          replacement: path.resolve(
+            __dirname,
+            browser === "firefox" ? "lib/firefoxPosthog.js" : "lib/chromePosthog.js",
+          ),
+        },
         { find: "@techstark/opencv-js", replacement: extensionOpenCV() },
         { find: "@", replacement: path.resolve(__dirname, "./") },
         // Only bundle the CPU runtime. The default also includes WebGPU.
