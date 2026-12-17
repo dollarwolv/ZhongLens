@@ -1,3 +1,4 @@
+import FirefoxAnalytics from "./FirefoxAnalytics";
 import { browser } from "wxt/browser";
 import {
   Field,
@@ -84,6 +85,7 @@ function App() {
   return (
     <div className="w-100 p-4">
       <h1 className="mt-4 w-full text-center text-3xl font-bold">Settings</h1>
+      {import.meta.env.FIREFOX && <FirefoxAnalytics />}
       <section>
         <h2 className="mt-8 mb-4 text-3xl">Dictionary</h2>
         <FieldGroup className="gap-4">
