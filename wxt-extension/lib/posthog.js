@@ -94,6 +94,9 @@ async function sendEvent(event, properties = {}) {
 }
 
 export async function captureEvent(event, properties) {
+  // Firefox has no analytics consent flow yet. Skip even ID creation.
+  if (import.meta.env.FIREFOX) return;
+
   try {
     await sendEvent(event, properties);
   } catch (error) {
