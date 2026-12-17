@@ -9,7 +9,7 @@ const bitter = Bitter({
 export const metadata = {
   title: "ZhongLens - use pop-up dictionaries anywhere!",
   description:
-    "ZhongLens is a chrome extension for learning Chinese that lets you use a popup dictionary anywhere.",
+    "Look up Chinese words in videos, images and PDFs with ZhongLens, a pop-up dictionary for Chrome and Firefox.",
 };
 
 export default function RootLayout({ children }) {

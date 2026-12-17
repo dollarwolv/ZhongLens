@@ -10,6 +10,8 @@
     "send:waitlist-beta": "node utils/sendEmails.mjs"
   },
   "dependencies": {
+    "@browser-logos/chrome": "^2.0.0",
+    "@browser-logos/firefox": "^3.0.10",
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.97.0",
     "@vercel/analytics": "^1.6.1",

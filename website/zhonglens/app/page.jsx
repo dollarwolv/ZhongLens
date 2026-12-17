@@ -1,8 +1,20 @@
 import Image from "next/image";
-import EmailForm from "../components/EmailForm";
+import { headers } from "next/headers";
+import { userAgent } from "next/server";
+import StoreLinks from "../components/StoreLinks";
+import { isFirefoxPublished } from "../lib/firefoxListing";
 import { Keyboard, Brain, SquareMousePointer } from "lucide-react";
 
-export default function Home() {
+export default async function Home() {
+  const { browser, device } = userAgent({ headers: await headers() });
+  const firefoxAvailable = await isFirefoxPublished();
+  const links = (
+    <StoreLinks
+      browser={device.type ? undefined : browser.name}
+      firefoxAvailable={firefoxAvailable}
+    />
+  );
+
   return (
     <div className="bg-zhonglens-white text-black">
       <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-8">
@@ -46,14 +58,7 @@ export default function Home() {
           and hover over a Chinese word in a video, image or PDF to see its meaning.
         </p>
 
-        <div className="mb-20 flex flex-col items-center justify-center gap-6 sm:flex-row">
-          <a
-            className="rounded-xl bg-white px-8 py-4 text-lg font-semibold text-black shadow-lg shadow-black/5 transition-all hover:opacity-90"
-            href="#waitlist"
-          >
-            Join the Waitlist
-          </a>
-        </div>
+        <div className="mb-20">{links}</div>
 
         <div className="group relative">
           <div className="absolute -inset-1 rounded-4xl bg-linear-to-r from-gray-200 to-gray-300 blur opacity-25 transition duration-1000 group-hover:opacity-40 group-hover:duration-200"></div>
@@ -161,7 +166,13 @@ export default function Home() {
         </div>
       </section>
 
-      <EmailForm />
+      <section className="mx-auto max-w-4xl px-6 pb-32 pt-12 text-center">
+        <h2 className="mb-4 text-4xl font-bold">Get ZhongLens</h2>
+        <p className="mb-8 text-lg text-black/65">
+          Free for desktop browsers. No account needed.
+        </p>
+        {links}
+      </section>
     </div>
   );
 }

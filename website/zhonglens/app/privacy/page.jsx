@@ -18,8 +18,9 @@ const sections = [
     title: "Settings and product analytics",
     body: [
       "ZhongLens stores preferences and a randomly generated installation identifier in Chrome storage. Chrome may sync these across devices depending on your browser settings. You can turn off Shift + hover in Settings → Dictionary.",
+      "On Firefox, usage statistics are off by default. Sharing requires both Firefox permission and opting in under Settings. Firefox events exclude website addresses and use a local random ID. Turning off sharing deletes that local ID.",
       "We use PostHog to understand which features people use and diagnose scan failures. Events can include the installation identifier, extension context, settings changes, how a scan was triggered, whether it completed, failed or was cancelled, elapsed time, error codes and the number of text blocks found. Shift + hover records scan events without sending pointer positions or typed characters.",
-      "Events can include the website origin where you use ZhongLens (for example, https://www.youtube.com), including a port if present. The origin excludes the page path, search parameters and fragment. PostHog receives network information such as your IP address when your browser connects.",
+      "On Chrome, events can include the website origin where you use ZhongLens (for example, https://www.youtube.com), including a port if present. The origin excludes the page path, search parameters and fragment. PostHog receives network information such as your IP address when your browser connects.",
     ],
   },
   {
@@ -33,7 +34,7 @@ const sections = [
     title: "Website Analytics and Waitlist",
     body: [
       "The ZhongLens website uses Vercel Analytics to measure general website usage and performance.",
-      "If you join the waitlist, your email address is stored so ZhongLens can send updates about product availability and related announcements. Waitlist emails are sent using Resend, and each email may include an unsubscribe link. Waitlist subscription state and unsubscribe tokens are stored so ZhongLens can manage those emails correctly.",
+      "If you joined the waitlist, your email address is stored so ZhongLens can send updates about product availability and related announcements. Waitlist emails are sent using Resend, and each email may include an unsubscribe link. Waitlist subscription state and unsubscribe tokens are stored so ZhongLens can manage those emails correctly.",
     ],
   },
   {
