@@ -4,11 +4,11 @@ import path from "node:path";
 // Chrome extensions block new Function(). OpenCV uses it to generate four
 // wrappers at runtime. Use normal functions instead, without changing the
 // installed library or relaxing the extension's security policy.
-export function extensionOpenCV() {
+export function extensionOpenCV(browser: string) {
   const source = path.resolve("node_modules/@techstark/opencv-js/dist/opencv.js");
-  const output = path.resolve("node_modules/.cache/zhonglens/opencv.cjs");
+  const output = path.resolve("node_modules/.cache/zhonglens", browser, "opencv.cjs");
   const original = fs.readFileSync(source, "utf8");
-  const patched = original
+  let patched = original
     .replace(
       /function createNamedFunction\(name,body\).*?(?=function extendError\()/,
       `function createNamedFunction(name, body) {
@@ -60,6 +60,24 @@ export function extensionOpenCV() {
   }
 
   fs.mkdirSync(path.dirname(output), { recursive: true });
+  if (browser === "firefox") {
+    // Mozilla only parses JS files up to 5 MB. Let WXT copy OpenCV's
+    // embedded binary as a separate local asset, keeping OCR offline.
+    const prefix = 'var wasmBinaryFile="data:application/octet-stream;base64,';
+    const start = patched.indexOf(prefix);
+    const end = patched.indexOf('";', start + prefix.length);
+    const loader = patched.indexOf("function getBinary()", end);
+    if (start < 0 || end < 0 || loader < 0) {
+      throw new Error("OpenCV changed. Check its embedded WebAssembly loader.");
+    }
+    const encoded = patched.slice(start + prefix.length, end);
+    fs.writeFileSync(path.join(path.dirname(output), "opencv.wasm"), Buffer.from(encoded, "base64"));
+
+    // The URL is already absolute, so skip OpenCV's relative path lookup.
+    patched = patched.slice(0, start) +
+      'var wasmBinaryFile=chrome.runtime.getURL("opencv.wasm");' +
+      patched.slice(loader);
+  }
   fs.writeFileSync(output, patched);
   return output;
 }

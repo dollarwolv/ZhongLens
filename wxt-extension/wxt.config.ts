@@ -33,6 +33,15 @@ export default defineConfig({
         "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'",
     },
   }),
+  hooks: {
+    "build:publicAssets"(wxt, files) {
+      if (wxt.config.browser !== "firefox") return;
+      files.push({
+        absoluteSrc: path.resolve("node_modules/.cache/zhonglens/firefox/opencv.wasm"),
+        relativeDest: "opencv.wasm",
+      });
+    },
+  },
   vite: ({ browser }) => ({
     plugins: [tailwindcss()],
     resolve: {
@@ -45,7 +54,7 @@ export default defineConfig({
             browser === "firefox" ? "lib/firefoxPosthog.js" : "lib/chromePosthog.js",
           ),
         },
-        { find: "@techstark/opencv-js", replacement: extensionOpenCV() },
+        { find: "@techstark/opencv-js", replacement: extensionOpenCV(browser) },
         { find: "@", replacement: path.resolve(__dirname, "./") },
         // Only bundle the CPU runtime. The default also includes WebGPU.
         { find: /^onnxruntime-web$/, replacement: "onnxruntime-web/wasm" },
