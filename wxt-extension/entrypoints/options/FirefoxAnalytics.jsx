@@ -64,9 +64,8 @@ export default function FirefoxAnalytics() {
           <FieldLabel htmlFor="analytics">Share usage statistics</FieldLabel>
         </div>
         <FieldDescription>
-          Help improve ZhongLens by sending feature usage, scan times and error
-          categories to PostHog with a random ID for this installation. No site
-          addresses, screenshots or recognized text are sent. Turn this off to
+          Share which ZhongLens features you use. It really helps! We never
+          share site addresses, screenshots or recognized text. Turn this off to
           stop sharing and delete the local ID.
         </FieldDescription>
         {error && <p role="alert">{error}</p>}
