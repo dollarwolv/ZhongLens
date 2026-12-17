@@ -36,12 +36,17 @@ async function recognize(imageDataUrl) {
   return result.items.map(({ text, poly }) => [text, poly]);
 }
 
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-  if (msg.type !== "OCR_LOCAL") return;
+// Firefox embeds this page in its background page and can call it directly.
+if (import.meta.env.FIREFOX) {
+  window.recognize = recognize;
+} else {
+  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if (msg.type !== "OCR_LOCAL") return;
 
-  recognize(msg.imageDataUrl)
-    .then((result) => sendResponse({ ok: true, result }))
-    .catch((error) => sendResponse({ ok: false, error: String(error) }));
+    recognize(msg.imageDataUrl)
+      .then((result) => sendResponse({ ok: true, result }))
+      .catch((error) => sendResponse({ ok: false, error: String(error) }));
 
-  return true; // Keep the message channel open while OCR runs.
-});
+    return true; // Keep the message channel open while OCR runs.
+  });
+}

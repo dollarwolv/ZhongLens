@@ -113,6 +113,46 @@ async function ensureOffscreen() {
   });
 }
 
+// Share the same loading page if two Firefox scans start together.
+let firefoxPage;
+
+function loadFirefoxPage() {
+  if (!firefoxPage) {
+    firefoxPage = new Promise((resolve, reject) => {
+      const frame = document.createElement("iframe");
+      frame.hidden = true;
+      frame.src = browser.runtime.getURL("/local-ocr.html");
+      frame.onload = () => {
+        if (frame.contentWindow?.recognize) {
+          resolve(frame.contentWindow);
+        } else {
+          frame.remove();
+          firefoxPage = undefined;
+          reject(new Error("Could not load the OCR page"));
+        }
+      };
+      document.body.append(frame);
+    });
+  }
+  return firefoxPage;
+}
+
+async function runLocalOcr(imageDataUrl) {
+  // Firefox has a background page where we can embed the same OCR document.
+  if (import.meta.env.FIREFOX) {
+    const page = await loadFirefoxPage();
+    return page.recognize(imageDataUrl);
+  }
+
+  // Chrome's service worker needs a separate document to run PaddleOCR.
+  const response = await browser.runtime.sendMessage({
+    type: "OCR_LOCAL",
+    imageDataUrl,
+  });
+  if (!response?.ok) throw new Error(response?.error || "Local OCR failed");
+  return response.result;
+}
+
 export function initOcrHandlers() {
   onMessage("CAPTURE_TAB", async ({ data }) => {
     // Tutorial scans use a one-shot crop and should not leave crop mode enabled.
@@ -146,7 +186,7 @@ export function initOcrHandlers() {
       const effectiveCropXEnd = cropOverride?.cropXEnd ?? cropXEnd;
       const effectiveCropYEnd = cropOverride?.cropYEnd ?? cropYEnd;
 
-      await ensureOffscreen();
+      if (!import.meta.env.FIREFOX) await ensureOffscreen();
 
       const outDataUrl = await downscaleDataUrlToViewport(
         dataUrl,
@@ -161,20 +201,11 @@ export function initOcrHandlers() {
         },
       );
 
-      // apparently you cannot communicate with offscreen documents using webext-bridge,
-      // so this one uses the regular chrome API
-      const res = await new Promise((resolve) => {
-        chrome.runtime.sendMessage(
-          { type: "OCR_LOCAL", imageDataUrl: outDataUrl },
-          resolve,
-        );
-      });
-
-      if (!res?.ok) throw new Error(res?.error || "Local OCR failed");
+      const result = await runLocalOcr(outDataUrl);
       return {
         ok: true,
         mode: "local_ocr",
-        result: res.result,
+        result,
         scalingFactor: 1,
         crop: effectiveCropEnabled,
         startX: effectiveCropEnabled ? effectiveCropXStart : 0,
